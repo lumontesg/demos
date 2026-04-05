@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fundamentos de Programación — Módulo Interactivo Premium</title>
+
+  <!-- Tailwind CSS & Config -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#10b981', 600: '#059669', 900: '#064e3b' },
+            accent: { 500: '#06b6d4', 600: '#0891b2', 700: '#0e7490' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- GSAP, Sortable & SweetAlert2 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    :root {
+      --primary: #10b981;
+      --secondary: #06b6d4;
+      --accent: #f59e0b;
+      --dark: #0f172a;
+      --darker: #020617;
+      --text: #e2e8f0;
+    }
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+    body {
+      background: var(--darker); color: var(--text); overflow-x: hidden; scroll-behavior: smooth;
+      font-family: 'Outfit', sans-serif;
+    }
+    code { font-family: 'JetBrains Mono', monospace; }
+    
+    /* Background Elements */
+    #bg-canvas { position: fixed; inset: 0; z-index: -2; background: var(--darker); width: 100vw; height: 100vh; }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(24px); border: 1px solid rgba(16, 185, 129, 0.25); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+    
+    .glow-border { position: relative; z-index: 1; transition: transform 0.4s ease; }
+    .glow-border::before {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -2; opacity: 0; transition: opacity 0.5s ease;
+      padding: 3px; 
+      background: linear-gradient(45deg, var(--primary), var(--secondary), var(--accent)); 
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .glow-border:hover::before { opacity: 1; }
+    .glow-border:hover { transform: translateY(-3px); box-shadow: 0 20px 40px -10px rgba(6, 182, 212, 0.3); }
+    
+    .gradient-text { background: linear-gradient(135deg, #34d399, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    
+    main { max-width: 1000px; margin: 0 auto; padding: 100px 24px 64px; }
+    .section-card { scroll-margin-top: 6rem; opacity: 0; transform: translateY(50px); transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1); margin-bottom: 4rem; }
+    .section-card.visible { opacity: 1; transform: translateY(0); }
+
+    .counter { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 50%; font-weight: 700; margin-right: 16px; font-size: 1.3rem; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); }
+
+    /* Interactive UI Blocks */
+    .terminal-input { background: transparent; border: none; outline: none; color: #34d399; font-family: 'JetBrains Mono', monospace; width: 100%; }
+    
+    /* DFD Nodes */
+    .dfd-node { opacity: 0; transform: scale(0.8); transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .dfd-node.active { opacity: 1; transform: scale(1); }
+    .dfd-arrow { transition: transform 0.5s ease; }
+
+    /* Sortable Drag & Drop List */
+    .sortable-item { cursor: grab; background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(6, 182, 212, 0.3); transition: transform 0.2s; }
+    .sortable-item:active { cursor: grabbing; transform: scale(1.02); background: rgba(16, 185, 129, 0.2); border-color: var(--primary); }
+    .sortable-ghost { opacity: 0.4; }
+
+    /* PyCharm Installer UI */
+    .win-mockup { background: #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); color: #0f172a; max-width: 600px; margin: 0 auto; }
+    .win-header { background: #cbd5e1; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+    .win-controls div { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.1); }
+    .step-content { display: none; }
+    .step-content.active { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: translateX(0); } }
+
+  </style>
+</head>
+<body>
+
+  <!-- Fondo Animado Interactivo -->
+  <canvas id="bg-canvas"></canvas>
+
+  <header class="sticky top-0 z-20 glass-card border-b border-brand-500/20">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold gradient-text flex items-center gap-2"><svg class="w-6 h-6 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg> Fundamentos 2.0</h1>
+        <p class="text-xs text-slate-400 font-mono tracking-widest mt-1">SIMULADORES AVANZADOS</p>
+      </div>
+      <nav class="hidden md:flex gap-4 text-sm text-slate-300 font-semibold">
+        <a href="#lab-algo" class="hover:text-emerald-400">Algoritmia</a>
+        <a href="#lab-terminal" class="hover:text-emerald-400">Traductor</a>
+        <a href="#lab-datatypes" class="hover:text-emerald-400">Tipos Datos</a>
+        <a href="#lab-dfd" class="hover:text-emerald-400">Visor DFD</a>
+        <a href="#lab-boolean" class="hover:text-emerald-400">Circuitos</a>
+        <a href="#lab-arrays" class="hover:text-emerald-400">Arreglos N-0</a>
+        <a href="#lab-trycatch" class="hover:text-emerald-400">Try/Catch</a>
+        <a href="#lab-functions" class="hover:text-emerald-400">Funciones</a>
+        <a href="#lab-poo" class="hover:text-emerald-400">Objetos POO</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="text-center py-10 relative mb-10">
+      <div class="absolute inset-0 bg-brand-500/10 blur-[100px] rounded-full z-0 pointer-events-none"></div>
+      <h1 class="text-5xl md:text-6xl font-bold mb-6 relative z-10 leading-tight">
+        Aprende Lógica <br><span class="gradient-text">Haciendo Código</span>
+      </h1>
+      <p class="text-slate-400 max-w-2xl mx-auto text-lg mb-8 relative z-10">
+        Novedosos interactivos para dominar las bases de la programación sin leer grandes extensiones de texto. Experimenta en primera persona el desarrollo abstracto.
+      </p>
+    </div>
+
+    <!-- WIDGET: CÓMO INTERACTUAR CON EL SIMULADOR -->
+    <section class="section-card bg-[#020617]/90 border border-slate-700/50 rounded-[2rem] p-8 md:p-10 mb-16 shadow-2xl relative overflow-hidden backdrop-blur-md">
+      <div class="absolute inset-0 bg-gradient-to-r from-emerald-500/5 to-cyan-500/5 pointer-events-none"></div>
+      
+      <div class="relative z-10 flex flex-col gap-6">
+        <h2 class="text-3xl font-bold text-white flex items-center gap-3">
+          <span class="text-3xl">📚</span> Cómo interactuar con este simulador
+        </h2>
+        
+        <p class="text-slate-300 text-lg leading-relaxed max-w-4xl">
+          Esta página abstrae los conceptos fundamentales de Programación, y los convierte en simuladores y laboratorios interactivos. Es el lado de <strong class="text-emerald-400">lógica algorítmica y sintaxis de datos</strong>.
+        </p>
+        
+        <ul class="space-y-4 text-slate-300 mb-6 max-w-4xl ml-2">
+          <li class="flex items-start gap-3">
+             <span class="text-emerald-500 mt-1">▶</span> 
+             <span><strong>Inicia interactuando</strong> con los componentes integrados para entender el comportamiento interno del programa paso a paso.</span>
+          </li>
+          <li class="flex items-start gap-3">
+             <span class="text-cyan-500 mt-1">▶</span> 
+             <span><strong>Aprende a diferenciar</strong> las estructuras lógicas manipulando variables, arrastrando algoritmos o interactuando con los emuladores.</span>
+          </li>
+          <li class="flex items-start gap-3">
+             <span class="text-yellow-500 mt-1">▶</span> 
+             <span><strong>Resuelve las preguntas</strong> al final de cada sección para validar rápidamente tu comprensión teórica a la hora de resolver problemas.</span>
+          </li>
+        </ul>
+
+        <!-- Cartas Inferiores -->
+        <div class="grid md:grid-cols-2 gap-6 mt-2">
+          
+          <div class="bg-emerald-900/10 border border-emerald-500/20 rounded-xl p-6 relative">
+            <h3 class="text-emerald-400 font-bold mb-3 flex items-center gap-2"><span class="text-lg">💼</span> En la práctica</h3>
+            <ul class="space-y-3 text-sm text-slate-300 list-disc list-outside ml-4">
+              <li>Cómo usar y detener un bucle <code class="text-emerald-300 bg-black/30 px-1 rounded">while</code> sin atascar el servidor.</li>
+              <li>De qué manera operan las compuertas lógicas condicionales (AND/OR).</li>
+              <li>Qué proteger exactamente al estructurar tu flujo con excepciones.</li>
+            </ul>
+          </div>
+          
+          <div class="bg-orange-900/10 border border-orange-500/20 rounded-xl p-6 relative">
+            <h3 class="text-orange-400 font-bold mb-3 flex items-center gap-2"><span class="text-lg">❓</span> Pregunta Central</h3>
+            <p class="text-sm text-slate-300 italic leading-relaxed">
+              ¿Cómo podemos garantizar que la lógica y el diseño de un pseudocódigo se traduzcan de manera resiliente a un programa formal sin colapsar por errores o infinitos de memoria?
+            </p>
+          </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW 1: ORDENADOR DE ALGORITMOS (DRAG & DROP) -->
+    <section id="lab-algo" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-fuchsia-500">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #d946ef, #8b5cf6);">0</span> Juego: Coherencia Algorítmica
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Un algoritmo debe ser una secuencia <strong>fina y estrictamente ordenada</strong>. Ordena (Drag & Drop) los eventos de arriba hacia abajo. Comienza con algo cotidiano y avanza hasta algoritmos de sistemas.</p>
+      
+      <div class="bg-[#0f172a] p-6 rounded-2xl border border-slate-700 mx-auto max-w-2xl relative">
+          
+          <!-- Pestañas de Niveles -->
+          <div class="flex justify-center gap-2 mb-6 border-b border-slate-700 pb-4">
+              <button id="btn-algo-1" onclick="switchAlgo(1)" class="px-5 py-2 rounded-lg font-bold text-sm bg-fuchsia-600 text-white shadow-lg transition-colors">Nivel 1: El Café</button>
+              <button id="btn-algo-2" onclick="switchAlgo(2)" class="px-5 py-2 rounded-lg font-bold text-sm bg-slate-800 text-slate-400 hover:text-white transition-colors">Nivel 2: Cajero ATM</button>
+              <button id="btn-algo-3" onclick="switchAlgo(3)" class="px-5 py-2 rounded-lg font-bold text-sm bg-slate-800 text-slate-400 hover:text-white transition-colors">Nivel 3: Sistema Login</button>
+          </div>
+
+          <!-- NIVEL 1 -->
+          <div id="algo-1" class="algo-level">
+              <h3 class="text-emerald-400 font-mono text-sm mb-4 text-center">Algoritmo: "Preparar y Servir Café"</h3>
+              <div id="sortable-list-1" class="space-y-3">
+                  <div class="sortable-item p-4 rounded-xl font-bold text-slate-200 flex items-center gap-4" data-id="3"><span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs">☰</span> Añadir azúcar y revolver</div>
+                  <div class="sortable-item p-4 rounded-xl font-bold text-slate-200 flex items-center gap-4" data-id="1"><span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs">☰</span> Calentar agua hervidor</div>
+                  <div class="sortable-item p-4 rounded-xl font-bold text-slate-200 flex items-center gap-4" data-id="4"><span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs">☰</span> Servir el café (Fin)</div>
+                  <div class="sortable-item p-4 rounded-xl font-bold text-slate-200 flex items-center gap-4" data-id="2"><span class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs">☰</span> Verter agua caliente en la taza</div>
+              </div>
+              <div class="mt-8 flex justify-center"><button onclick="checkAlgorithm(1)" class="bg-gradient-to-r from-fuchsia-500 to-purple-500 hover:from-fuchsia-400 hover:to-purple-400 text-white font-bold py-3 px-8 rounded-xl shadow-[0_0_15px_rgba(217,70,239,0.4)]">Validar Secuencia N1</button></div>
+          </div>
+
+          <!-- NIVEL 2 -->
+          <div id="algo-2" class="algo-level hidden">
+              <h3 class="text-emerald-400 font-mono text-sm mb-4 text-center">Algoritmo: "Retirar Efectivo en Cajero"</h3>
+              <div id="sortable-list-2" class="space-y-2">
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="4"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Retirar los Billetes</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="1"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Insertar Tarjeta Bancaria</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="3"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Ingresar el Monto a Retirar</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="5"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Retirar Tarjeta (Fin)</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="2"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Digitar Clave Secreta (PIN)</div>
+              </div>
+              <div class="mt-8 flex justify-center"><button onclick="checkAlgorithm(2)" class="bg-gradient-to-r from-fuchsia-500 to-purple-500 hover:from-fuchsia-400 hover:to-purple-400 text-white font-bold py-3 px-8 rounded-xl shadow-[0_0_15px_rgba(217,70,239,0.4)]">Validar Secuencia N2</button></div>
+          </div>
+
+          <!-- NIVEL 3 -->
+          <div id="algo-3" class="algo-level hidden">
+              <h3 class="text-emerald-400 font-mono text-sm mb-4 text-center">Algoritmo Lógico: "Autenticación de Usuario"</h3>
+              <div id="sortable-list-3" class="space-y-2">
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="5"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Conceder Acceso al Sistema</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="2"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Servidor recibe y encripta la contraseña</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="4"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Validar coincidencia (IF Correcto)</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="1"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Usuario ingresa Login y Password en Formulario</div>
+                  <div class="sortable-item p-3 rounded-lg font-bold text-sm text-slate-200 flex items-center gap-4" data-id="3"><span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px]">☰</span> Consultar registro en la Base de Datos SQL</div>
+              </div>
+              <div class="mt-8 flex justify-center"><button onclick="checkAlgorithm(3)" class="bg-gradient-to-r from-fuchsia-500 to-purple-500 hover:from-fuchsia-400 hover:to-purple-400 text-white font-bold py-3 px-8 rounded-xl shadow-[0_0_15px_rgba(217,70,239,0.4)]">Compilar Secuencia N3</button></div>
+          </div>
+
+          <div id="sort-feedback" class="mt-4 text-center font-bold text-sm hidden p-4 rounded-lg"></div>
+      </div>
+
+    </section>
+
+    <!-- Ex 1: SIMULADOR DE ALGORITMOS Y PSEUDOCÓDIGO -->
+    <section id="lab-terminal" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-brand-500">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter">1</span> Emulador: Del Pseudocódigo a Python
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Experimenta cómo la máquina interpreta órdenes simples. Escribe comandos literales y observa su traducción sintáctica. <strong>(Ej. usa 'sumar 5 5', 'imprimir Hola Mundo', 'leer usuario')</strong></p>
+      
+      <div class="grid lg:grid-cols-2 gap-6 relative">
+        <div class="bg-[#0d1117] rounded-xl border border-slate-700 overflow-hidden shadow-2xl">
+          <div class="bg-[#161b22] p-3 border-b border-slate-700 flex items-center gap-3">
+             <div class="flex gap-2"><div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div></div>
+             <span class="text-xs text-slate-400 font-mono">Consola Humana (Pseudocódigo)</span>
+          </div>
+          <div class="p-6 font-mono text-sm leading-relaxed" onclick="document.getElementById('cmd-input').focus()">
+            <div id="human-console" class="text-emerald-300 mb-2"></div>
+            <div class="flex items-center text-emerald-400">
+              <span class="mr-2">user@logic:~$</span>
+              <input type="text" id="cmd-input" class="terminal-input" autocomplete="off" onkeydown="handleCommand(event)" placeholder="escribe instrucción aquí...">
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[#1e1e1e] rounded-xl border border-slate-700 overflow-hidden shadow-2xl">
+          <div class="bg-[#2d2d2d] p-3 border-b border-slate-700 flex justify-between items-center">
+             <span class="text-xs text-slate-300 font-mono text-accent-500">IDE Traductor Básico (Python)</span>
+          </div>
+          <div class="p-6 font-mono text-sm space-y-4" id="python-console">
+              <div class="text-slate-500"># Compilación en tiempo real...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUIZ BLOCK 2 -->
+      <div class="mt-12 bg-slate-800/40 border border-brand-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-brand-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">¿Cuál es el propósito principal de escribir en Pseudocódigo antes de pasar a Python?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'El computador no entiende español ni pseudocódigo humano; obligatoriamente necesita Python u otro lenguaje de programación validado para ejecutarlo.', 'terminal', 'Pseudocódigo a Python')">A) Generar el código binario que se enviará directamente al disco duro para su ejecución.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'El pseudocódigo sirve como puente mental para entender la lógica analítica antes de frustrarse con las reglas estrictas de un lenguaje formal.', 'x', 'terminal', 'Pseudocódigo a Python')">B) Planificar la lógica en lenguaje humano comprensible sin importar la sintaxis estricta del lenguaje.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 2: INSTALADOR COMPLETO (VIDEO) -->
+    <section id="lab-installer" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-yellow-500">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #eab308, #ca8a04);">2</span> Video: Instalación de Entorno (PyCharm)
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl text-sm">Entender cómo se configura el <strong>Entorno de Desarrollo Integrado (IDE)</strong> es fundamental antes de escribir código. Reproduce el siguiente material audiovisual oficial para dominar la instalación, configuración de extensiones asociadas y la variable Global de Entorno PATH.</p>
+
+      <div class="rounded-2xl overflow-hidden border border-slate-700 shadow-2xl relative aspect-video bg-black/50 group mx-auto max-w-5xl">
+         
+         <!-- Elementos Decorativos -->
+         <div class="absolute top-4 left-4 bg-yellow-500/90 backdrop-blur text-black text-[10px] font-bold px-3 py-1 rounded shadow-lg uppercase tracking-widest font-mono z-20 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse block"></span> REC
+         </div>
+         <div class="absolute bottom-4 right-4 bg-black/60 border border-slate-600 text-slate-300 backdrop-blur text-[10px] px-2 py-1 rounded font-mono z-20 cursor-default">
+            Carga de Material: PyCharm setup
+         </div>
+
+         <!-- VIDEO PLAYER BASE -->
+         <video controls class="w-full h-full object-cover relative z-10 transition-transform duration-500 group-hover:scale-[1.01]" poster="https://upload.wikimedia.org/wikipedia/commons/1/1d/PyCharm_Icon.svg">
+             <!-- SOURCE A REEMPLAZAR POR EL USUARIO -->
+             <source src="assets/tu_video_aqui.mp4" type="video/mp4">
+             <p class="text-white text-center mt-20">Tu navegador no soporta el formato de video.</p>
+         </video>
+         
+      </div>
+    </section>
+
+    <!-- NEW 4: PRUEBA DE ESCRITORIO (DEBUGGER) -->
+    <section id="lab-debugger" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-yellow-400">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #eab308, #ca8a04);">4</span> Simulador de Depuración: Prueba de Escritorio
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">La "Prueba de Escritorio" te permite entender cómo la computadora lee un programa línea por línea y actualiza la memoria (variables). Haz clic en <strong>Ejecutar Paso (Step Over)</strong> para iterar este ciclo lógico.</p>
+      
+      <div class="grid lg:grid-cols-2 gap-6 relative">
+          <!-- IDE CODE BLOCK -->
+          <div class="bg-[#1e1e1e] rounded-xl border border-slate-700 shadow-2xl relative font-mono text-sm">
+             <div class="bg-[#2d2d2d] p-3 border-b border-slate-700 flex justify-between items-center text-xs text-slate-300">
+                <div class="flex gap-2"><span>📝</span> bucle_control.py</div>
+             </div>
+             <div class="p-4" id="debug-code">
+                 <div class="py-1 px-2 rounded opacity-50 transition-colors border-l-4 border-transparent" id="line-0"><span class="text-accent-500">suma</span> = <span class="text-orange-400">0</span></div>
+                 <div class="py-1 px-2 rounded opacity-50 transition-colors border-l-4 border-transparent" id="line-1"><span class="text-blue-400">for</span> <span class="text-emerald-400">i</span> <span class="text-blue-400">in</span> <span class="text-blue-400">range</span>(<span class="text-orange-400">1</span>, <span class="text-orange-400">4</span>):</div>
+                 <div class="py-1 px-2 rounded opacity-50 transition-colors pl-8 border-l-4 border-transparent" id="line-2"><span class="text-accent-500">suma</span> = <span class="text-accent-500">suma</span> + <span class="text-emerald-400">i</span></div>
+                 <div class="py-1 px-2 rounded opacity-50 transition-colors border-l-4 border-transparent" id="line-3"><span class="text-blue-400">print</span>(<span class="text-yellow-400">"Total: "</span>, <span class="text-accent-500">suma</span>)</div>
+             </div>
+          </div>
+
+          <!-- MEMORY TABLE -->
+          <div class="bg-[#0f172a] p-6 rounded-2xl border border-slate-700 text-center">
+             <div class="flex justify-between items-center bg-slate-800 p-3 rounded-t-xl border border-slate-600 mb-0 mt-0">
+                 <span class="font-bold text-slate-300 text-sm">Registro de RAM de Computadora</span>
+                 <button onclick="stepOver()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-1.5 px-4 rounded text-xs flex items-center shadow-[0_0_15px_rgba(234,179,8,0.4)] transition-all" id="btn-debugger">
+                     Ejecutar Paso ⏱️
+                 </button>
+             </div>
+             
+             <!-- Data Grid -->
+             <div class="grid grid-cols-3 bg-slate-900 border border-t-0 border-slate-600 rounded-b-xl overflow-hidden text-sm">
+                 <div class="font-bold text-slate-400 border-r border-b border-slate-700 py-2">Variable <i>i</i></div>
+                 <div class="font-bold text-slate-400 border-r border-b border-slate-700 py-2">Var <i>suma</i></div>
+                 <div class="font-bold text-slate-400 border-b border-slate-700 py-2">Consola (Salida)</div>
+                 
+                 <!-- Runtime Row -->
+                 <div class="py-5 border-r border-slate-700 font-mono text-emerald-400 text-xl font-bold flex items-center justify-center transition-all" id="mem-i">-</div>
+                 <div class="py-5 border-r border-slate-700 font-mono text-accent-500 text-xl font-bold flex items-center justify-center transition-all bg-slate-800/50" id="mem-suma">-</div>
+                 <div class="py-5 font-mono text-slate-300 text-xs flex items-center justify-center text-left px-2 italic" id="mem-console">[Vacío]</div>
+             </div>
+             
+              <!-- Explicación Didáctica -->
+             <div id="debug-explanation" class="mt-6 text-sm text-yellow-300 border border-yellow-500/30 bg-yellow-500/10 p-4 rounded-lg hidden">
+                Haz clic en el botón para iniciar la depuración del código.
+             </div>
+          </div>
+      </div>
+
+      <!-- QUIZ BLOCK 4 -->
+      <div class="mt-12 bg-slate-800/40 border border-yellow-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-yellow-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">¿Qué utilidad real tiene hacer una Prueba de Escritorio (Depuración línea por línea)?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'Hacer paso a paso nos permite detectar errores lógicos viendo exactamente el estado de la RAM en cada instante del ciclo.', 'Un debugger detiene intencionalmente el código para revisarlo; de hecho lo vuelve más lento a propósito, nunca mejora el rendimiento final.', 'debugger', 'Depuración (Debugger)')">A) Permite observar de manera transparente cómo se actualizan las variables en la memoria durante la iteración.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Un debugger detiene y congela intencionalmente el código para revisarlo; no mejora el rendimiento ni la velocidad del software final.', 'debugger', 'Depuración (Debugger)')">B) Sirve para compilar el programa eliminando el código basura y haciendo que se ejecute muchísimo más rápido.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 3: CLASIFICADOR DE TIPOS DE DATOS (DATA TYPES) -->
+    <section id="lab-datatypes" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-rose-500">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #f43f5e, #e11d48);">3</span> Laboratorio: Tipos de Datos en Memoria
+      </h2>
+      <p class="text-slate-400 mb-8">Todos los lenguajes de programación categorizan la información. Arrastra las variables de la piscina inferior hacia su <strong>bloque de memoria y categoría correcta</strong>.</p>
+      
+      <div class="grid md:grid-cols-4 gap-4 mb-8">
+          <div class="bg-indigo-900/30 border border-indigo-500/50 rounded-xl p-4 min-h-[180px] flex flex-col">
+              <h3 class="text-center font-bold text-indigo-400 mb-3 border-b border-indigo-500/30 pb-2">Texto (String)</h3>
+              <div id="bin-string" class="flex-grow space-y-2 data-bin" data-type="string"></div>
+          </div>
+          <div class="bg-orange-900/30 border border-orange-500/50 rounded-xl p-4 min-h-[180px] flex flex-col">
+              <h3 class="text-center font-bold text-orange-400 mb-3 border-b border-orange-500/30 pb-2">Entero (Int)</h3>
+              <div id="bin-int" class="flex-grow space-y-2 data-bin" data-type="int"></div>
+          </div>
+          <div class="bg-cyan-900/30 border border-cyan-500/50 rounded-xl p-4 min-h-[180px] flex flex-col">
+              <h3 class="text-center font-bold text-cyan-400 mb-3 border-b border-cyan-500/30 pb-2">Decimal (Float)</h3>
+              <div id="bin-float" class="flex-grow space-y-2 data-bin" data-type="float"></div>
+          </div>
+          <div class="bg-rose-900/30 border border-rose-500/50 rounded-xl p-4 min-h-[180px] flex flex-col">
+              <h3 class="text-center font-bold text-rose-400 mb-3 border-b border-rose-500/30 pb-2">Lógico (Bool)</h3>
+              <div id="bin-bool" class="flex-grow space-y-2 data-bin" data-type="bool"></div>
+          </div>
+      </div>
+
+      <div class="bg-[#0f172a] p-6 rounded-2xl border border-slate-700 mx-auto text-center">
+          <p class="text-xs text-slate-500 mb-4 uppercase tracking-widest">Piscina de Variables Desasignadas</p>
+          <div class="flex flex-wrap gap-4 justify-center min-h-[60px]" id="data-pool">
+              <div class="cursor-grab bg-slate-700 text-white font-mono px-4 py-2 rounded-lg border border-slate-500 shadow-xl" data-type="float">3.1415</div>
+              <div class="cursor-grab bg-slate-700 text-white font-mono px-4 py-2 rounded-lg border border-slate-500 shadow-xl" data-type="string">"Hola IDE"</div>
+              <div class="cursor-grab bg-slate-700 text-white font-mono px-4 py-2 rounded-lg border border-slate-500 shadow-xl" data-type="int">-42</div>
+              <div class="cursor-grab bg-slate-700 text-white font-mono px-4 py-2 rounded-lg border border-slate-500 shadow-xl" data-type="bool">False</div>
+              <div class="cursor-grab bg-slate-700 text-white font-mono px-4 py-2 rounded-lg border border-slate-500 shadow-xl" data-type="int">2048</div>
+              <div class="cursor-grab bg-slate-700 text-white font-mono px-4 py-2 rounded-lg border border-slate-500 shadow-xl" data-type="bool">True</div>
+              <div class="cursor-grab bg-slate-700 text-white font-mono px-4 py-2 rounded-lg border border-slate-500 shadow-xl" data-type="string">'C'</div>
+          </div>
+          <div id="type-feedback" class="mt-6 text-center font-bold text-sm hidden p-4 rounded-lg"></div>
+      </div>
+
+      <!-- QUIZ BLOCK 5 -->
+      <div class="mt-12 bg-slate-800/40 border border-rose-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-rose-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">Si guardas el valor matemático <code>"42"</code> (rodeado enteramente entre comillas), ¿Cómo lo va a interpretar el computador?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Aunque visualmente contenga un número, las comillas imponen explícitamente el tipo texto; no lo procesará como un número operable ni Int ni Float.', 'datatypes', 'Tipos de Datos')">A) Como un número Entero (Integer) perfectamente usable en operaciones matemáticas compuestas.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'Las comillas siempre definen que se trata de Texto plano. Si quieres sumar ese &quot;42&quot; con otro número, primero tendrás que reconvertirlo o dará un error de consistencia.', 'x', 'datatypes', 'Tipos de Datos')">B) Como a nivel String (Texto), por lo tanto no se podrá sumar o restar con otros números sin antes hacer una conversión.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <section id="lab-dfd" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-accent-500">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter">5</span> Constructor: Diagramas de Flujo (Drag & Drop)
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Pondera las geometrías arquitectónicas desde la caja de Herramientas y diseña el DFD correcto. Recuerda la fluidez lógica: Terminadores (Inicio/Fin), Acciones, Datos y Decisiones.</p>
+      
+      <!-- NIVEL 1 BÁSICO -->
+      <div id="dfd-lvl-1">
+          <div class="flex items-center justify-between bg-slate-800 p-4 rounded-t-xl border border-slate-700">
+             <span class="font-bold text-accent-400">Nivel 1: Básico (Secuencial)</span>
+             <span class="text-xs text-slate-400">Caso: Tostar pan</span>
+          </div>
+          <div class="grid md:grid-cols-[1fr_2fr] gap-0 border border-slate-700 border-t-0 rounded-b-2xl overflow-hidden">
+            <!-- Caja de Herramientas -->
+            <div class="bg-slate-900/80 p-6 h-[500px] flex flex-col border-r border-slate-700">
+                <h3 class="font-bold text-slate-400 text-xs mb-4 uppercase text-center tracking-widest border-b border-slate-700 pb-2">Herramientas N1</h3>
+                <div id="dfd-bin" class="flex-grow space-y-4 py-2">
+                    <div class="cursor-grab dfd-item" data-val="fin"><div class="px-6 py-2 bg-fuchsia-600/90 rounded-full font-bold border border-fuchsia-400 text-center font-mono text-sm max-w-[150px] mx-auto pointer-events-none">FIN</div></div>
+                    <div class="cursor-grab dfd-item" data-val="accion2"><div class="px-6 py-3 bg-emerald-600/90 rounded-sm font-bold border border-emerald-400 text-center font-mono text-xs max-w-[150px] mx-auto pointer-events-none">Proceso:<br>Tostar Pan</div></div>
+                    <div class="cursor-grab dfd-item" data-val="inicio"><div class="px-6 py-2 bg-fuchsia-600/90 rounded-full font-bold border border-fuchsia-400 text-center font-mono text-sm max-w-[150px] mx-auto pointer-events-none">INICIO</div></div>
+                    <div class="cursor-grab dfd-item" data-val="accion1"><div class="px-6 py-3 bg-emerald-600/90 rounded-sm font-bold border border-emerald-400 text-center font-mono text-xs max-w-[150px] mx-auto pointer-events-none">Proceso:<br>Enchufar</div></div>
+                </div>
+            </div>
+
+            <!-- Lienzo Vertical -->
+            <div class="relative bg-slate-900/30 p-8 min-h-[500px] flex flex-col items-center">
+                <div class="absolute inset-0 opacity-[0.03]" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 15px 15px;"></div>
+                
+                <div class="flex flex-col items-center z-10 w-full mt-2">
+                   <div id="dz-1" class="w-[180px] min-h-[54px] border-2 border-dashed border-slate-600 rounded-xl bg-slate-800/50 flex flex-col items-center justify-center p-1 dfd-dropzone transition-colors" data-step="1"></div>
+                   <div class="w-1 h-6 bg-slate-600 my-1 relative after:content-['▼'] after:absolute after:text-slate-600 after:-bottom-3 after:-left-1.5 after:text-[10px]"></div>
+                   
+                   <div id="dz-2" class="w-[180px] min-h-[54px] border-2 border-dashed border-slate-600 rounded-xl bg-slate-800/50 flex flex-col items-center justify-center p-1 dfd-dropzone transition-colors" data-step="2"></div>
+                   <div class="w-1 h-6 bg-slate-600 my-1 relative after:content-['▼'] after:absolute after:text-slate-600 after:-bottom-3 after:-left-1.5 after:text-[10px]"></div>
+                   
+                   <div id="dz-3" class="w-[180px] min-h-[54px] border-2 border-dashed border-slate-600 rounded-xl bg-slate-800/50 flex flex-col items-center justify-center p-1 dfd-dropzone transition-colors" data-step="3"></div>
+                   <div class="w-1 h-6 bg-slate-600 my-1 relative after:content-['▼'] after:absolute after:text-slate-600 after:-bottom-3 after:-left-1.5 after:text-[10px]"></div>
+                   
+                   <div id="dz-4" class="w-[180px] min-h-[54px] border-2 border-dashed border-slate-600 rounded-xl bg-slate-800/50 flex items-center justify-center p-1 dfd-dropzone transition-colors" data-step="4"></div>
+                </div>
+
+                <div class="mt-auto pt-6 z-10 flex flex-col items-center w-full">
+                   <button onclick="checkDfdLogic()" class="bg-accent-600 hover:bg-accent-500 text-white font-bold py-2.5 px-8 rounded-full shadow-[0_0_15px_rgba(6,182,212,0.4)] transition-all text-sm">Validar Nivel 1</button>
+                   <div id="dfd-feedback" class="text-center font-mono text-xs hidden p-2 mt-2 rounded-lg w-full max-w-sm font-bold"></div>
+                </div>
+            </div>
+          </div>
+      </div>
+
+      <!-- NIVEL 2 AVANZADO (CONDICIONAL) - OCULTO INICIALMENTE -->
+      <div id="dfd-lvl-2" class="hidden mt-8">
+          <div class="flex items-center justify-between bg-indigo-900/60 p-4 rounded-t-xl border border-indigo-700/50">
+             <span class="font-bold text-indigo-300">🏅 Nivel 2: Avanzado (Ramificaciones If/Else)</span>
+             <span class="text-xs text-slate-400">Caso: Validar Edad</span>
+          </div>
+          <div class="grid md:grid-cols-[1fr_2fr] gap-0 border border-indigo-900/50 border-t-0 rounded-b-2xl overflow-hidden">
+            
+            <!-- Herramientas -->
+            <div class="bg-slate-900/80 p-6 flex flex-col border-r border-indigo-900/50">
+                <div id="dfd-bin-2" class="flex-grow space-y-4 py-2 overflow-y-auto">
+                    <div class="cursor-grab p-1 dfd-item-2" data-val="inicio">
+                       <div class="py-2 bg-fuchsia-600/90 rounded-full font-bold border border-fuchsia-400 text-center font-mono text-sm w-[130px] mx-auto pointer-events-none text-white shadow-md">INICIO</div>
+                    </div>
+                    <div class="cursor-grab p-1 dfd-item-2" data-val="leer">
+                       <div class="py-2 bg-blue-600/90 border border-blue-400 text-center shadow-md w-[130px] mx-auto pointer-events-none text-white" style="clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);"><span class="font-bold text-[11px] uppercase tracking-wider block translate-x-[-5%]">Leer Num(A)</span></div>
+                    </div>
+                    <div class="cursor-grab p-1 dfd-item-2" data-val="decision">
+                       <div class="w-[120px] h-[80px] bg-amber-600/90 border border-amber-400 flex items-center justify-center shadow-lg mx-auto pointer-events-none text-white" style="clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);"><span class="font-bold text-sm">A > 17?</span></div>
+                    </div>
+                    <div class="cursor-grab p-1 dfd-item-2" data-val="yes">
+                       <div class="py-3 bg-emerald-600/90 rounded-sm border border-emerald-400 text-center font-mono text-xs w-[130px] mx-auto pointer-events-none text-white shadow-md">Imp. "Acceso"</div>
+                    </div>
+                    <div class="cursor-grab p-1 dfd-item-2" data-val="no">
+                       <div class="py-3 bg-rose-600/90 rounded-sm border border-rose-400 text-center font-mono text-xs w-[130px] mx-auto pointer-events-none text-white shadow-md">Imp. "Denegado"</div>
+                    </div>
+                    <div class="cursor-grab p-1 dfd-item-2" data-val="fin">
+                       <div class="py-2 bg-fuchsia-600/90 rounded-full font-bold border border-fuchsia-400 text-center font-mono text-sm w-[130px] mx-auto pointer-events-none text-white shadow-md">FIN</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lienzo Nivel 2 Arbol -->
+            <div class="relative bg-slate-900/20 p-6 min-h-[600px] flex flex-col items-center">
+                <div class="absolute inset-0 opacity-[0.03]" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 15px 15px;"></div>
+
+                <div class="flex flex-col items-center z-10 w-full">
+                   
+                   <!-- DZ 1 INICIO -->
+                   <div id="dz2-1" class="w-[150px] min-h-[60px] border-2 border-dashed border-indigo-500/50 rounded-xl bg-slate-800/40 flex items-center justify-center p-1 dfd-dropzone-2 transition-colors mx-auto relative z-20" data-step="1"></div>
+                   <div class="w-1 h-6 bg-slate-600 relative after:content-['▼'] after:absolute after:text-slate-600 after:-bottom-3 after:-left-1.5 after:text-[10px] z-10 -mt-1"></div>
+                   
+                   <div class="w-full h-3"></div>
+
+                   <!-- DZ 2 LEER -->
+                   <div id="dz2-2" class="w-[150px] min-h-[60px] border-2 border-dashed border-indigo-500/50 rounded-xl bg-slate-800/40 flex items-center justify-center p-1 dfd-dropzone-2 transition-colors mx-auto relative z-20" data-step="2"></div>
+                   <div class="w-1 h-6 bg-slate-600 relative after:content-['▼'] after:absolute after:text-slate-600 after:-bottom-3 after:-left-1.5 after:text-[10px] z-10 -mt-1"></div>
+                   
+                   <div class="w-full h-3"></div>
+
+                   <!-- DZ 3 DECISIÓN ROMBO -->
+                   <div id="dz2-3" class="w-[160px] min-h-[90px] border-2 border-dashed border-amber-500/50 rounded bg-slate-800/40 flex flex-col items-center justify-center p-1 dfd-dropzone-2 transition-colors relative z-20 mx-auto" data-step="3" style="clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);"></div>
+                   
+                   <!-- Bifurcación Top (Pixel Perfect) -->
+                   <div class="w-full relative h-[40px] pointer-events-none z-10 -mt-[45px] mb-[25px]">
+                       <div class="absolute top-[20px] left-[calc(50%-87px)] w-[174px] h-[20px] border-l-2 border-r-2 border-t-2 border-slate-600 rounded-t-xl"></div>
+                       <span class="absolute top-[8px] left-[calc(50%-60px)] text-emerald-400 text-[11px] font-bold bg-[#0f172a] px-1 shadow-sm shadow-[#0f172a]">SÍ</span>
+                       <span class="absolute top-[8px] right-[calc(50%-60px)] text-rose-400 text-[11px] font-bold bg-[#0f172a] px-1 shadow-sm shadow-[#0f172a]">NO</span>
+                       <!-- Flechas abajo -->
+                       <div class="absolute top-[32px] left-[calc(50%-87px)] text-slate-600 text-[10px] transform -translate-x-1/2">▼</div>
+                       <div class="absolute top-[32px] right-[calc(50%-87px)] text-slate-600 text-[10px] transform translate-x-1/2">▼</div>
+                   </div>
+
+                   <!-- DZ 4 y DZ 5 RESULTADOS -->
+                   <div class="flex w-full justify-center gap-[24px] mt-2 relative z-20">
+                       <div id="dz2-4" class="w-[150px] min-h-[60px] border-2 border-dashed border-emerald-500/30 rounded-lg bg-slate-800/40 flex items-center justify-center p-1 dfd-dropzone-2 transition-colors" data-step="4"></div>
+                       <div id="dz2-5" class="w-[150px] min-h-[60px] border-2 border-dashed border-rose-500/30 rounded-lg bg-slate-800/40 flex items-center justify-center p-1 dfd-dropzone-2 transition-colors" data-step="5"></div>
+                   </div>
+
+                   <!-- Convergente Bottom (Pixel Perfect) -->
+                   <div class="w-full relative h-[50px] pointer-events-none z-10 mt-[2px] mb-2">
+                       <div class="absolute top-[10px] left-[calc(50%-87px)] w-[174px] h-[20px] border-l-2 border-r-2 border-b-2 border-slate-600 rounded-b-xl"></div>
+                       <div class="absolute top-[30px] left-1/2 w-[2px] h-[20px] bg-slate-600 -ml-[1px]"></div>
+                       <div class="absolute top-[42px] left-1/2 text-slate-600 text-[10px] transform -translate-x-1/2">▼</div>
+                   </div>
+
+                   <!-- DZ 6 FIN -->
+                   <div id="dz2-6" class="w-[150px] min-h-[60px] border-2 border-dashed border-indigo-500/50 rounded-xl bg-slate-800/40 flex items-center justify-center p-1 dfd-dropzone-2 transition-colors mx-auto relative z-20" data-step="6"></div>
+                </div>
+
+                <div class="mt-8 pt-4 border-t border-slate-700/50 flex flex-col items-center w-full z-30">
+                   <button onclick="checkDfdLogicLvl2()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-8 rounded-full shadow-[0_0_15px_rgba(79,70,229,0.4)] transition-all text-sm">Compilar Árbol Lógico</button>
+                   <div id="dfd-feedback-2" class="text-center font-mono text-xs hidden p-3 mt-3 rounded-lg w-full max-w-sm font-bold shadow-lg"></div>
+                </div>
+
+            </div>
+          </div>
+      </div>
+
+      <!-- QUIZ BLOCK DFD -->
+      <div class="mt-12 bg-slate-800/40 border border-accent-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-accent-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">En el modelado visual de un Diagrama de Flujo, ¿Para qué escenario exacto se utiliza el símbolo del <strong>Rombo</strong>?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'Correcto. El rombo es la estructura condicional IF/ELSE que divide la ejecución decidiendo qué camino tomar según el resultado Verdadero/Falso.', 'Incorrecto. Imprimir o recibir datos se modela usando Paralelogramos o rectángulos oblicuos, jamás un Rombo.', 'dfd', 'Diagramas de Flujo DFD')">A) Para evaluar una Condición que genera un camino bifurcado para el resultado "Verdadero" y otro camino para "Falso".</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Incorrecto. La captura o el registro visual de interacciones de usuario en pantalla nunca ocupan rombos, sino Paralelogramos asimétricos.', 'dfd', 'Diagramas de Flujo DFD')">B) Para indicar que el usuario debe ingresar información desde un teclado o ratón y mostrar datos en la pantalla.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 6: CIRCUITOS LÓGICOS (BOOLEAN) -->
+    <section id="lab-boolean" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-cyan-400 mt-16">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">6</span> Laboratorio: Operadores Lógicos Booleanos
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Las computadoras toman decisiones basadas en los operadores lógicos (AND, OR, NOT). Interactúa con el circuito virtual encendiendo los interruptores (Variables A y B) y observa cómo reacciona el componente central (Compuerta) según la lógica seleccionada.</p>
+      
+      <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 md:p-12 relative overflow-hidden shadow-2xl">
+          <div class="absolute inset-0 opacity-[0.05]" style="background-image: linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, .3) 25%, rgba(255, 255, 255, .3) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .3) 75%, rgba(255, 255, 255, .3) 76%, transparent 77%, transparent), linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, .3) 25%, rgba(255, 255, 255, .3) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .3) 75%, rgba(255, 255, 255, .3) 76%, transparent 77%, transparent); background-size: 50px 50px;"></div>
+          
+          <div class="relative z-10 flex justify-center mb-10">
+              <div class="bg-[#020617] p-2 rounded-full border border-slate-700 flex gap-2 shadow-2xl">
+                  <button id="btn-gate-and" onclick="setGate('AND')" class="px-6 py-2 rounded-full font-bold text-sm bg-cyan-600 text-white shadow-[0_0_10px_rgba(6,182,212,0.4)] transition-all">Operador AND (Y)</button>
+                  <button id="btn-gate-or" onclick="setGate('OR')" class="px-6 py-2 rounded-full font-bold text-sm text-slate-400 hover:text-white transition-all">Operador OR (O)</button>
+              </div>
+          </div>
+
+          <div class="relative z-10 flex flex-col md:flex-row items-center justify-between mx-auto max-w-3xl">
+              <div class="flex flex-col gap-12 max-w-[100px]">
+                  <div class="flex items-center gap-4">
+                      <div class="text-right w-[40px]">
+                          <span class="block font-bold text-white text-xl font-mono">A</span>
+                          <span id="label-sw-a" class="block text-slate-500 text-xs mt-1 font-mono uppercase tracking-widest hidden md:block">False</span>
+                      </div>
+                      <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="sw-a" class="sr-only peer" onchange="runCircuit()">
+                        <div class="w-14 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-cyan-500 shadow-inner"></div>
+                      </label>
+                  </div>
+                  <div class="flex items-center gap-4">
+                      <div class="text-right w-[40px]">
+                          <span class="block font-bold text-white text-xl font-mono">B</span>
+                          <span id="label-sw-b" class="block text-slate-500 text-xs mt-1 font-mono uppercase tracking-widest hidden md:block">False</span>
+                      </div>
+                      <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="sw-b" class="sr-only peer" onchange="runCircuit()">
+                        <div class="w-14 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-cyan-500 shadow-inner"></div>
+                      </label>
+                  </div>
+              </div>
+
+              <div class="w-[60px] lg:w-[100px] h-[100px] relative hidden sm:block">
+                  <div id="cable-a" class="absolute top-2 left-0 w-full h-[3px] bg-slate-700 transition-colors duration-300"></div>
+                  <div id="cable-b" class="absolute bottom-2 left-0 w-full h-[3px] bg-slate-700 transition-colors duration-300"></div>
+              </div>
+
+              <div class="relative w-[150px] h-[120px] flex items-center justify-center my-8 md:my-0">
+                  <div id="gate-box" class="w-full h-full bg-[#1e293b] border-4 border-slate-600 flex items-center justify-center rounded-xl shadow-xl transition-all duration-300 relative overflow-hidden">
+                      <div class="absolute w-1/2 h-full right-0 bg-white/5 skew-x-12"></div>
+                      <span id="gate-label" class="font-bold text-3xl font-mono text-slate-400 z-10 transition-colors">AND</span>
+                  </div>
+              </div>
+
+              <div class="w-[60px] lg:w-[100px] h-[3px] relative hidden sm:block">
+                  <div id="cable-out" class="absolute inset-0 bg-slate-700 transition-colors duration-300"></div>
+              </div>
+
+              <div class="flex flex-col items-center">
+                  <div id="bulb-ring" class="w-24 h-24 rounded-full border-4 border-slate-700 flex items-center justify-center bg-slate-800 transition-colors duration-300 relative shadow-inner">
+                      <div id="bulb-glow" class="absolute inset-0 rounded-full bg-cyan-400 opacity-0 blur-xl transition-opacity duration-300"></div>
+                      <div id="bulb-core" class="w-12 h-12 rounded-full bg-slate-600 transition-colors duration-300 relative z-10"></div>
+                  </div>
+                  <span class="font-bold text-white text-xl font-mono mt-4 block">SALIDA</span>
+                  <span id="label-sw-out" class="block text-slate-500 text-xs font-mono uppercase tracking-widest mt-1">False</span>
+              </div>
+          </div>
+      </div>
+
+      <!-- QUIZ BLOCK 6 -->
+      <div class="mt-12 bg-slate-800/40 border border-cyan-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-cyan-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">En una compuerta <code>AND</code> (Y), ¿Bajo qué condiciones la salida será estrictamente Verdadero (<code>True</code>)?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'La condición AND es muy estricta. Como dos llaves que deben girarse al mismo tiempo en una bóveda, requieres que AMBAS sean válidas.', 'Si bastase con que solo UNO sea verdadero, esa sería la definición funcional de la compuerta alterna OR.', 'boolean', 'Operadores Lógicos')">A) Solo se aprobará si AMBOS interruptores o condiciones son Verdaderos simultáneamente.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Si bastase con que solo UNO fuera cierto, esa sería exactamente la definición del operador inclusivo OR (O).', 'boolean', 'Operadores Lógicos')">B) Basta y sobra con que, como mínimo, uno solo de los dos interruptores se establezca en Verdadero para ser útil.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 7: ARREGLOS E ÍNDICES -->
+    <section id="lab-arrays" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-violet-500 mt-16">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #a855f7, #7e22ce);">7</span> Simulador: Vectores e Índices (Base-0)
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">En informática, las listas contiguas de memoria (Arreglos/Arrays) <strong>empiezan a contarse desde cero</strong>. Tu objetivo es recuperar archivos críticos extrayéndolos desde "sectores de memoria" usando sintaxis de corchetes <code>[x]</code>.</p>
+      
+      <div class="grid md:grid-cols-2 gap-8">
+          <!-- Cluster Visual -->
+          <div class="bg-slate-900 border border-slate-700/50 rounded-2xl p-6 shadow-inner relative">
+              <h3 class="text-xs text-slate-500 uppercase tracking-widest font-bold mb-4"><code>cluster_datos = [...]</code></h3>
+              <div class="flex items-center space-x-2">
+                  <div class="flex-1 border-2 border-slate-700 rounded-lg bg-slate-800 text-center py-6 relative overflow-visible transition-colors" id="arr-slot-0">
+                      <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#020617] text-violet-400 text-xs font-mono px-2 rounded-full border border-violet-500/30">0</span>
+                      <span class="font-bold text-white">"Virus"</span>
+                  </div>
+                  <div class="flex-1 border-2 border-slate-700 rounded-lg bg-slate-800 text-center py-6 relative overflow-visible transition-colors" id="arr-slot-1">
+                      <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#020617] text-violet-400 text-xs font-mono px-2 rounded-full border border-violet-500/30">1</span>
+                      <span class="font-bold text-white">"Basura"</span>
+                  </div>
+                  <div class="flex-1 border-2 border-slate-700 rounded-lg bg-slate-800 text-center py-6 relative overflow-visible transition-colors" id="arr-slot-2">
+                      <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#020617] text-violet-400 text-xs font-mono px-2 rounded-full border border-violet-500/30">2</span>
+                      <span class="font-bold text-white text-sm whitespace-nowrap">"Admin_Pass"</span>
+                  </div>
+                  <div class="flex-1 border-2 border-slate-700 rounded-lg bg-slate-800 text-center py-6 relative overflow-visible transition-colors" id="arr-slot-3">
+                      <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#020617] text-violet-400 text-xs font-mono px-2 rounded-full border border-violet-500/30">3</span>
+                      <span class="font-bold text-white">"Malware"</span>
+                  </div>
+              </div>
+          </div>
+
+          <!-- Consola Extracción -->
+          <div class="bg-[#0f172a] border border-violet-500/30 rounded-2xl p-6 shadow-2xl flex flex-col justify-center">
+              <div class="bg-violet-900/20 text-violet-200 border border-violet-500/30 p-3 rounded-lg text-sm mb-6 flex gap-3">
+                  <span class="text-xl">🎯</span>
+                  <p>Misión: El sistema requiere el Archivo de Contraseña (<code>"Admin_Pass"</code>). Extrae su valor usando su índice correcto.</p>
+              </div>
+              
+              <div class="flex items-center gap-3">
+                  <span class="text-emerald-400 font-mono font-bold">print(</span>
+                  <div class="relative w-full">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-slate-400 z-10 pointer-events-none">cluster_datos</span>
+                      <input type="text" id="arr-input" class="w-full bg-[#1e293b] border-2 border-slate-600 focus:border-violet-500 outline-none rounded-lg py-3 px-4 font-mono text-white text-lg tracking-widest pl-36 transition-colors shadow-inner" placeholder="[x]" maxlength="3" autocomplete="off" onkeydown="if(event.key==='Enter') executeArrCheck()">
+                  </div>
+                  <span class="text-emerald-400 font-mono font-bold">)</span>
+              </div>
+              
+              <button onclick="executeArrCheck()" class="mt-6 bg-violet-600 hover:bg-violet-500 text-white font-bold py-3 rounded-xl shadow-[0_0_15px_rgba(139,92,246,0.3)] transition-all">Ejecutar Extracción</button>
+              
+              <div id="arr-feedback" class="mt-4 text-center font-mono text-[13px] hidden p-3 rounded-lg font-bold"></div>
+          </div>
+      </div>
+
+      <!-- QUIZ BLOCK 7 -->
+      <div class="mt-12 bg-slate-800/40 border border-violet-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-violet-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">Si construimos un Arreglo de datos que alberga un total de 4 elementos dentro, ¿Cuál vendría siendo el índice numérico que representa al ÚLTIMO elemento?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Falso. Si intentas pedirle a la máquina la posición 4 de algo que tiene como tamaño máximo 4, pero empieza en 0, se caerá por fuera de los límites de memoria lógicos.', 'arrays', 'Vectores e Índices')">A) El índice del último será forzosamente el índice número 4 consecutivo.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'Correcto. Dado que el sistema comienza numéricamente a contar desde el 0, los valiosos 4 espacios ocupan las casillas de índice 0, 1, 2, y por último la 3.', 'x', 'arrays', 'Vectores e Índices')">B) Constará de las casillas en un índice menor consecutivo, terminando matemáticamente en el índice 3.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 8: TRY CATCH (EXCEPCIONES) -->
+    <section id="lab-trycatch" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-red-500 mt-16">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #ef4444, #b91c1c);">8</span> Reactor: Manejo de Excepciones (Try/Catch)
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Un error no capturado ("Unhandled Exception") hace Crash destruyendo el programa entero. Intenta <strong>dividir por Cero</strong> el núcleo del reactor aritmético. Luego, activa los escudos <code>try-catch</code> lógicos para absorber el impacto y dejar el código en funcionamiento.</p>
+      
+      <div class="grid lg:grid-cols-[1fr_2fr] gap-8">
+          <!-- Control Shield -->
+          <div class="bg-slate-900 border border-slate-700/50 rounded-2xl p-6 shadow-inner relative flex flex-col justify-center items-center">
+              <h3 class="text-slate-400 mb-4 font-mono font-bold text-center">Protección <code>try { ... }</code></h3>
+              <label class="relative inline-flex items-center cursor-pointer mb-2">
+                  <input type="checkbox" id="shield-switch" class="sr-only peer" onchange="toggleShield()">
+                  <div class="w-16 h-8 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-7 after:w-7 after:transition-all peer-checked:bg-emerald-500 shadow-inner"></div>
+              </label>
+              <span id="shield-status" class="text-xs font-bold font-mono tracking-widest text-slate-500 uppercase mt-4">Escudo Desactivado</span>
+          </div>
+
+          <!-- Reactor Core -->
+          <div id="reactor-panel" class="bg-[#0f172a] border-4 border-slate-700 rounded-2xl p-8 shadow-2xl flex flex-col justify-center text-center transition-colors">
+              <div class="flex justify-center items-center gap-4 text-4xl font-mono text-white mb-6">
+                 <span>100</span>
+                 <span class="text-red-500">÷</span>
+                 <input type="number" id="reactor-input" class="w-24 bg-slate-800 border-2 border-slate-600 rounded-lg text-center focus:border-red-500 outline-none" value="5">
+                 <span>=</span>
+                 <span id="reactor-result" class="text-blue-400">20</span>
+              </div>
+              <button onclick="executeReactor()" class="mx-auto w-full max-w-xs bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-6 rounded-xl shadow-[0_0_15px_rgba(220,38,38,0.5)] transition-all uppercase tracking-widest">Computar División</button>
+              
+              <div id="reactor-log" class="mt-4 p-3 bg-black/40 border border-slate-700 rounded-lg font-mono text-xs text-slate-400 text-left min-h-[50px]">> Sistema Estable...</div>
+          </div>
+      </div>
+
+      <!-- QUIZ BLOCK 8 -->
+      <div class="mt-12 bg-slate-800/40 border border-red-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-red-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">Analizando el control de fallas estructurales, ¿Cuál es la mayor ventaja operativa de encerrar tu código frágil y vulnerable dentro de un bloque <code>Try/Catch</code>?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'El bloque de excepciones (Catch) atrapa el error y lo envuelve impidiendo que rompa el árbol del procesador; permite informar de forma ordenada la caída y continuar hacia otra instrucción o mostrar un mensaje agradable.', 'Un Try/Catch jamás repara el error de raíz. Su única función es amortiguar el estallido para evitar el crasheo final y mantener los logs vivos y transparentes.', 'trycatch', 'Defensa con Try Catch')">A) Permite atrapar de antemano cualquier excepción grave antes del crash total y decidir seguir trabajando pacíficamente.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Un bloque catch nunca solucionará tus errores mágicamente por arte del IDE, solo evitará que tu aplicación se cierre intempestivamente de forma caótica de cara al usuario.', 'trycatch', 'Defensa con Try Catch')">B) Identifica exhaustivamente, repara inteligentemente y elimina mecánicamente los errores lógicos del programador solucionándolo desde su base profunda en instantes para todo software.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 9: FUNCIONES Y RETORNOS -->
+    <section id="lab-functions" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-blue-500 mt-16">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">9</span> Simulador: Cajas Negras, Argumentos y Retornos
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Las Funciones son como fábricas encapsuladas. Insertas ingredientes a través de sus embudos (Argumentos o Parámetros). La fábrica procesa internamente sin que veas cómo (Alcance de Ámbito/Scope), y finalmente expulsa un producto nuevo mediante la instrucción obligatoria <code>return</code>.</p>
+      
+      <div class="bg-slate-900 border border-slate-700 rounded-2xl p-8 max-w-4xl mx-auto shadow-2xl flex flex-col items-center">
+         
+         <div class="w-full relative flex flex-col items-center">
+            <!-- Embudos (Inputs) -->
+            <div class="flex w-full justify-center gap-16 mb-4 z-10 z-20">
+               <div class="text-center">
+                  <span class="block font-mono text-xs text-blue-400 font-bold mb-2">Argumento (fruta_A)</span>
+                  <select id="func-arg-1" class="bg-slate-800 border-2 border-blue-500/50 rounded-lg text-white p-2 outline-none font-mono text-sm w-32 cursor-pointer text-center">
+                      <option value="🍎">🍎 Manzana</option>
+                      <option value="🍌">🍌 Plátano</option>
+                      <option value="👟">👟 Zapato</option>
+                  </select>
+               </div>
+               <div class="text-center">
+                  <span class="block font-mono text-xs text-blue-400 font-bold mb-2">Argumento (fruta_B)</span>
+                  <select id="func-arg-2" class="bg-slate-800 border-2 border-blue-500/50 rounded-lg text-white p-2 outline-none font-mono text-sm w-32 cursor-pointer text-center">
+                      <option value="🍓">🍓 Fresa</option>
+                      <option value="🍇">🍇 Uvas</option>
+                      <option value="🔧">🔧 Llave</option>
+                  </select>
+               </div>
+            </div>
+
+            <!-- Tubos -->
+            <div class="flex w-full justify-center gap-[64px] z-10 -mt-2">
+                <div class="w-[4px] h-[30px] bg-blue-500/50 relative after:content-['▼'] after:absolute after:text-blue-500/50 after:-bottom-3 after:-left-[4px] after:text-[12px]"></div>
+                <div class="w-[4px] h-[30px] bg-blue-500/50 relative after:content-['▼'] after:absolute after:text-blue-500/50 after:-bottom-3 after:-left-[4px] after:text-[12px]"></div>
+            </div>
+
+            <!-- Máquina Principal -->
+            <div id="func-machine" class="w-full max-w-[400px] h-32 bg-[#1e293b] border-4 border-slate-600 rounded-2xl shadow-xl flex items-center justify-center relative mt-3 z-20 overflow-hidden transition-all">
+                <div class="absolute inset-0 bg-blue-500/5" style="background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(59,130,246,0.1) 10px, rgba(59,130,246,0.1) 20px);"></div>
+                <div class="text-center z-10">
+                   <h3 class="font-mono font-bold text-xl text-white">function <span class="text-blue-400">LicuarJugos()</span></h3>
+                   <span class="text-xs text-slate-500 block">{ return procesar(fruta_A + fruta_B) }</span>
+                </div>
+            </div>
+
+            <!-- Boton Computar Intermedio -->
+            <button onclick="ejecutarFuncion()" class="absolute left-[calc(50%+220px)] top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-[0_0_15px_rgba(59,130,246,0.4)] transition-all uppercase text-sm border-2 border-blue-400 active:scale-95 z-30">Llamar<br>Función()</button>
+
+            <!-- Tubo Salida -->
+            <div class="w-[6px] h-[40px] border-l-2 border-r-2 border-blue-500/80 bg-blue-500/20 z-10"></div>
+            <div class="w-0 h-0 border-l-[10px] border-r-[10px] border-t-[10px] border-x-transparent border-t-blue-500/80 z-10 -mt-1 relative shadow-[0_10px_15px_rgba(59,130,246,0.5)]"></div>
+
+            <!-- El Return (Box) -->
+            <div class="mt-4 border-2 border-dashed border-emerald-500/50 p-4 rounded-xl w-64 text-center min-h-[90px] flex flex-col justify-center bg-emerald-900/10">
+                <span class="text-xs font-mono text-emerald-400 font-bold uppercase tracking-widest block mb-2">Valor Obtenido (Return)</span>
+                <span id="func-return" class="text-2xl opacity-50 text-slate-500">¿?</span>
+            </div>
+         </div>
+
+      </div>
+
+      <!-- QUIZ BLOCK 9 -->
+      <div class="mt-12 bg-slate-800/40 border border-blue-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-blue-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">Dentro de una caja negra procesadora que oculta su funcionamiento a nuestra vista, ¿Para qué sirve finalmente invocar la palabra crucial <code>return</code> antes del cierre final de las Funciones?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'La impresión visual explícita (mostrar letras o datos en monitor) la hace un Print/Console. El Return, en contrapartida silenciosa, inyecta su resultado utilizable internamente al flujo para seguir almacenándose sin interactuar con lo visual.', 'functions', 'Funciones (Scope)')">A) Su trabajo exclusivo e irrepetible es mostrar y formatear obligatoriamente un mensaje final por pantallas lógicas y consolas para que el usuario o tester visual pueda monitorear, validar e inspeccionar textualmente lo procesado en cada fase.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'Correcto totalmente, Return sirve para despachar y externalizar el resultado procesado hacia el lugar de origen, de modo que otra variable externa al Scope o ámbito pueda recibirlo.', 'x', 'functions', 'Funciones (Scope)')">B) Empaqueta ordenadamente el valioso resultado y lo despacha de forma segura hacia el estricto destino funcional original desde donde la memoria del programa despachó invocar o solicitar a sí mismo esa misma función.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 10: INSTANCIAS CLASES (POO) -->
+    <section id="lab-poo" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-orange-500 mt-16">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #f97316, #c2410c);">10</span> Forja de Clases: Programación Orientada a Objetos
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Una Clase (Class) es un plano abstracto, un prototipo inerte. Utilizando la sintaxis <code>new Clase()</code> le pedimos al plano que forje y construya un objeto real en la memoria: un "Instancia". Configura las propiedades y forja tus instancias vivas.</p>
+      
+      <div class="grid lg:grid-cols-2 gap-8 relative">
+        
+        <!-- Blueprint Section -->
+        <div class="bg-[#020617] border border-orange-500/30 shadow-inner rounded-xl overflow-hidden flex flex-col">
+            <div class="bg-orange-900/30 p-2 text-center text-orange-400 font-mono text-sm border-b border-orange-500/30 font-bold">PLANO ABSTRACTO (CLASE)</div>
+            <div class="p-6 font-mono text-sm text-slate-300">
+                <span class="text-blue-400">class</span> <span class="text-orange-400 text-lg">Robot H5</span> {<br>
+                &nbsp;&nbsp;<span class="text-blue-400">constructor</span>(<span class="text-emerald-400">nombre</span>, <span class="text-emerald-400">color</span>) {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-blue-400">this</span>.<span class="text-slate-300">nombre</span> = <span class="text-emerald-400">nombre</span>;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-blue-400">this</span>.<span class="text-slate-300">color</span> = <span class="text-emerald-400">color</span>;<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-blue-400">this</span>.<span class="text-slate-300">estado</span> = <span class="text-yellow-400">"Online"</span>;<br>
+                &nbsp;&nbsp;}<br>
+                }
+            </div>
+            <!-- Inputs para instanciar -->
+            <div class="mt-auto bg-slate-800 p-4 border-t border-slate-700 flex gap-2">
+                <input type="text" id="poo-nombre" class="w-1/2 bg-slate-900 border border-slate-600 rounded p-2 text-white outline-none focus:border-orange-500" placeholder="Nombre Ej: R2" autocomplete="off" maxlength="12">
+                <select id="poo-color" class="w-1/2 bg-slate-900 border border-slate-600 rounded p-2 text-white outline-none focus:border-orange-500">
+                    <option value="bg-slate-300">Titanio</option>
+                    <option value="bg-orange-500">Naranja Óxido</option>
+                    <option value="bg-cyan-400">Neón Azul</option>
+                    <option value="bg-emerald-500">Radiactivo</option>
+                </select>
+            </div>
+            <button onclick="instanciarRobot()" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-4 text-center transition-colors uppercase tracking-widest text-sm flex items-center justify-center gap-2">
+               + Ejecutar "new Robot()"
+            </button>
+        </div>
+
+        <!-- Instancias Reales -->
+        <div class="bg-slate-900 border border-slate-700 rounded-xl p-6 shadow-2xl relative">
+            <h3 class="text-center font-mono font-bold text-slate-400 mb-6 border-b border-slate-700 pb-2 border-dashed">ESPACIO DE MEMORIA (REALIDAD)</h3>
+            
+            <div id="pool-objetos" class="grid grid-cols-2 md:grid-cols-3 gap-4 min-h-[300px] content-start">
+                <!-- Se llenará con instancias construidas -->
+            </div>
+            
+            <p id="poo-empty" class="absolute inset-0 m-auto h-6 text-center text-slate-600 font-mono italic pointer-events-none">Memoria Vacía. Sin Objetos Instanciados.</p>
+        </div>
+
+      </div>
+
+      <!-- QUIZ BLOCK 10 -->
+      <div class="mt-12 bg-slate-800/40 border border-orange-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-orange-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">Distinguiendo conceptos de diseño, ¿Cuál es la disparidad y diferencia determinante entre disponer de una Clase (<code>Class</code>) base de programación en código versus su correspondiente Objeto real material (Instanciado)?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'La clase actúa puramente como un esquema conceptual y abstracto, inactivo. Recién, cuando tú instruyes usar new, creas, materializas e infundes en un área tangible a un Objeto individual, independiente e inteligente y plenamente ocupante de memoria.', 'Son definiciones rotundamente contrarias e inmensamente diferentes de tratar y pensar sistemáticamente en paradigmas orientados a este rubro de programación moderna.', 'poo', 'Programación Orientada a Objetos')">A) La Clase significa el molde principal inerte o plano esquemático para crear seres. Mientras que ser un Objeto Instanciado es en toda su plenitud técnica la materialización misma viva, operable e independiente de ese plano estructurado.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Todo lo contrario, jamás podrás manipular valores reales de comportamiento de un programa enlazándolos solamente sin construir memoria de variables. Guardan una separación tremenda y no asumen sinonimia estructural ni virtualizada.', 'poo', 'Programación Orientada a Objetos')">B) La mencionada Clase algorítmica y el Objeto resultante configuran un seudónimo popular redundante que figura ser universalmente la idéntica y precisa cosa matemática en todo ámbito referenciándose en memoria única y de campo invariable compartiendo el límite sin ninguna alteración entre si para el entorno natural.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- NEW 11: BUCLE INFINITO (WHILE) -->
+    <section id="lab-while" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-red-500 mt-16">
+      <h2 class="text-3xl font-bold mb-4 flex items-center text-white">
+        <span class="counter" style="background: linear-gradient(135deg, #ef4444, #991b1b);">11</span> Peligro: El Bucle Infinito (While)
+      </h2>
+      <p class="text-slate-400 mb-8 max-w-3xl">Un bucle <code>while</code> repite instrucciones de forma continua <strong>mientras su condición sea verdadera</strong>. Si olvidas alterar iterativamente la variable que controla la condición (haciendo que siempre sea verdadera), crearás un <strong>Bucle Infinito</strong> que bloqueará o crasheará el procesador computacional. Arrastra y suelta la instrucción matemática correcta para lograr que el bucle termine de manera segura.</p>
+
+      <div class="grid lg:grid-cols-2 gap-8 relative">
+          <!-- IDE & Dropzone -->
+          <div class="bg-[#1e1e1e] p-6 rounded-xl border border-slate-700 shadow-2xl relative font-mono text-sm leading-relaxed">
+             <div class="text-emerald-400">bateria <span class="text-white">=</span> <span class="text-orange-400">100</span></div>
+             <div class="text-blue-400 mt-2">while <span class="text-emerald-400">bateria</span> <span class="text-white">></span> <span class="text-orange-400">0</span>:</div>
+             <div class="pl-8 text-slate-400 mt-1">print(<span class="text-yellow-400">"Motor de propulsión encendido..."</span>)</div>
+             <div class="pl-8 mt-4">
+                 <!-- Dropzone -->
+                 <div id="while-dropzone" class="border-2 border-dashed border-red-500/50 p-4 rounded bg-red-900/10 text-slate-500 text-center min-h-[60px] transition-colors flex items-center justify-center pointer-events-auto">
+                     [ Arrastra aquí la instrucción para salir ]
+                 </div>
+             </div>
+             
+             <div class="mt-8 pt-4 border-t border-slate-700 flex justify-center">
+                 <button onclick="runWhileLoop()" class="bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-8 rounded flex items-center gap-2 shadow-[0_0_15px_rgba(220,38,38,0.5)] transition-all uppercase text-sm tracking-widest">Ejecutar Servidor Local</button>
+             </div>
+          </div>
+          
+          <!-- Pool de Opciones y Consola -->
+          <div class="flex flex-col gap-4 relative">
+             <h3 class="text-sm font-bold text-slate-300 uppercase tracking-widest font-mono">Panel de Sentencias</h3>
+             <div id="while-pool" class="flex flex-col gap-3 min-h-[150px]">
+                 <div class="sortable-item cursor-grab bg-slate-800 border border-slate-600 p-3 rounded font-mono text-emerald-400 font-bold" data-val="inf-1">bateria = bateria + 10</div>
+                 <div class="sortable-item cursor-grab bg-slate-800 border border-slate-600 p-3 rounded font-mono text-emerald-400 font-bold" data-val="correct">bateria = bateria - 25</div>
+                 <div class="sortable-item cursor-grab bg-slate-800 border border-slate-600 p-3 rounded font-mono text-emerald-400 font-bold" data-val="inf-2">bateria = bateria * 2</div>
+             </div>
+             
+             <!-- Consola Status -->
+             <div class="bg-black border border-slate-800 rounded-lg p-5 mt-auto h-40 flex flex-col justify-end overflow-hidden relative shadow-inner">
+                 <div class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:100%_4px] pointer-events-none"></div>
+                 <div id="while-console" class="font-mono text-xs text-emerald-500 whitespace-pre-wrap leading-tight z-10 flex flex-col justify-end h-full relative space-y-1">
+                     > Sistema a la espera de compilación...
+                 </div>
+                 <!-- Overlays -->
+                 <div id="while-error-overlay" class="absolute inset-0 bg-red-600/30 hidden z-20 pointer-events-none"></div>
+             </div>
+          </div>
+      </div>
+
+      <!-- QUIZ BLOCK 11 -->
+      <div class="mt-12 bg-slate-800/40 border border-red-500/30 rounded-xl p-6 relative quiz-container shadow-lg" data-answered="false">
+          <h3 class="text-red-400 font-bold mb-4 flex items-center gap-2"><span>🧠</span> Mini-Quiz: Verificación Rápida</h3>
+          <p class="text-slate-200 font-medium mb-4">¿Debido a qué falla humana de diseño algorítmico resulta inevitablemente el crítico estancamiento técnico provocado y bautizado infamemente como el insuperable "Lazo o Bucle Infinito" ("Infinite Loop") durante el uso o invocación de un sistema automatizado de flujo cerrado <code>while</code>?</p>
+          <div class="grid gap-3 options-grid">
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="false" onclick="selectOption(this, 'false', 'x', 'Absoluta y probadamente falso. El fallo no proviene nunca de barreras físicas. Este bucle destructivo se encargara impunemente sin discriminación de abarrotar y consumir enérgicamente las infraestructuras cloud o de cómputo más avanzadas y gigantes del mundo agitando el servidor sin control hasta el borde de crashear exhausto independientemente de quién posea más chips o hardware actualizado superdotado.', 'while', 'Peligro: Bucle Infinito')">A) Radica esencialmente por originar tareas colosales donde hardware interno del sistema en cuestión u otras piezas limitantes procesador-memoria obsoletas sean por regla insuficiente y colapsen inminente limitando artificialmente al terminar paralizando todo el sistema inestable por ineficiencia física local pura.</button>
+              <button class="quiz-option text-left px-4 py-3 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 transition" data-correct="true" onclick="selectOption(this, 'true', 'Certero entendimiento. La regla es siempre manipular variables iterativas si se espera cerrar los bucles. Validar la condición a través de una reescritura garantiza llegar hacia algún límite sin mantener o dejar abandonada impunemente a la declaración con un True constante de principio y fin.', 'x', 'while', 'Peligro: Bucle Infinito')">B) Esto ocurre fundamentalmente por cometer la omisión lógicamente estricta sobre la variable que la máquina necesita de manera dinámica controlar, olvidando modificarla iterativamente dentro de la estructura general para así interrumpir artificialmente e imponer la condición límite (Falsa) cerrando o terminando temporalmente con la evaluación True infinitamente constante inicial.</button>
+          </div>
+          <div class="quiz-feedback hidden mt-4 p-4 rounded-lg text-sm border transition-all">
+             <div class="font-bold mb-1 feedback-title text-base tracking-wide uppercase"></div>
+             <div class="feedback-text text-slate-300"></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- TABLA DE PUNTAJES FINAL -->
+    <section id="quiz-summary-section" class="section-card glass-card rounded-[2rem] p-8 md:p-10 glow-border border-t-4 border-white mt-16 text-center shadow-2xl relative mb-12 max-w-4xl mx-auto">
+        <h2 class="text-3xl font-bold mb-4 text-white uppercase tracking-widest flex items-center justify-center gap-3"><span class="text-4xl text-yellow-500">🏅</span> Certificación de Resultados</h2>
+        <p class="text-slate-400 mb-6">Al terminar los laboratorios y miniquizzes de este entorno obtendrás un análisis de rendimiento interactivo evaluando las materias de Lógica de la Computación asimiladas a través de su simulador dinámico.</p>
+        <div id="quiz-summary-content" class="min-h-[150px] flex flex-col items-center justify-center mt-8 bg-[#020617] border border-slate-700 p-8 rounded-2xl">
+             <div class="text-6xl animate-bounce mb-2">📊</div>
+             <p class="text-slate-500 font-mono italic mt-4">Esperando respuestas del simulador para validar evaluación de competencias...</p>
+        </div>
+    </section>
+
+  </main>
+
+  <script>
+    // --- SISTEMA DE QUIZZES Y PUNTAJE ---
+    const quizData = {
+        total: 10,
+        answered: 0,
+        correct: 0,
+        history: []
+    };
+
+    function selectOption(btn, isCorrect, feedbackCorrect, feedbackIncorrect, questionId, questionName) {
+        const container = btn.closest('.quiz-container');
+        if (container.dataset.answered === "true") return;
+        
+        container.dataset.answered = "true";
+        const options = container.querySelectorAll('.quiz-option');
+        options.forEach(opt => opt.classList.add('opacity-50', 'pointer-events-none'));
+        
+        btn.classList.remove('opacity-50');
+        
+        const feedbackBox = container.querySelector('.quiz-feedback');
+        const feedbackTitle = feedbackBox.querySelector('.feedback-title');
+        const feedbackText = feedbackBox.querySelector('.feedback-text');
+        feedbackBox.classList.remove('hidden');
+
+        quizData.answered++;
+        
+        if (isCorrect === 'true') {
+            btn.classList.replace('border-slate-600', 'border-emerald-500');
+            btn.classList.replace('bg-slate-800', 'bg-emerald-900/40');
+            feedbackBox.classList.add('bg-emerald-900/30', 'border-emerald-500/50');
+            feedbackTitle.classList.add('text-emerald-400');
+            feedbackTitle.innerHTML = '✅ Alternativa Correcta';
+            feedbackText.innerHTML = feedbackCorrect;
+            quizData.correct++;
+            quizData.history.push({ id: questionId, name: questionName, success: true });
+        } else {
+            btn.classList.replace('border-slate-600', 'border-red-500');
+            btn.classList.replace('bg-slate-800', 'bg-red-900/40');
+            feedbackBox.classList.add('bg-red-900/30', 'border-red-500/50');
+            feedbackTitle.classList.add('text-red-400');
+            feedbackTitle.innerHTML = '❌ Alternativa Incorrecta';
+            feedbackText.innerHTML = feedbackIncorrect;
+            
+            options.forEach(opt => {
+                if(opt.dataset.correct === 'true') {
+                    opt.classList.remove('opacity-50');
+                    opt.classList.replace('border-slate-600', 'border-emerald-500/60');
+                    opt.classList.add('border-dashed', 'bg-emerald-900/20');
+                }
+            });
+            quizData.history.push({ id: questionId, name: questionName, success: false });
+        }
+        
+        updateScoreBoard();
+    }
+
+    function updateScoreBoard() {
+        const board = document.getElementById('quiz-summary-content');
+        if (!board) return;
+        
+        const percentage = Math.round((quizData.correct / quizData.total) * 100) || 0;
+        let pLabel = percentage >= 70 ? 'text-emerald-400' : (percentage >= 40 ? 'text-yellow-400' : 'text-red-400');
+        
+        let html = `
+            <div class="text-6xl mb-4">${percentage >= 70 ? '🏆' : (percentage>=40?'📚':'🔥')}</div>
+            <h3 class="text-3xl font-bold text-white mb-2">Puntaje Certificado: <span class="${pLabel}">${quizData.correct} / ${quizData.total}</span></h3>
+            <p class="text-slate-400 mb-8 font-mono">Has respondido satisfactoriamente a ${quizData.answered} simulaciones con ${percentage}% de precisión total.</p>
+            
+            <div class="grid gap-3 w-full max-w-2xl mx-auto text-left">
+        `;
+        
+        quizData.history.forEach((q, index) => {
+            const icon = q.success ? '<span class="text-emerald-400">✅ Aprobado</span>' : '<span class="text-red-400">❌ Carga Lógica Fallida</span>';
+            const color = q.success ? 'border-emerald-500/30 bg-emerald-900/20' : 'border-red-500/30 bg-red-900/20';
+            html += `
+                <div class="flex justify-between items-center p-4 border ${color} rounded-xl shadow-lg">
+                    <span class="text-slate-200 font-bold flex items-center gap-3"><span class="bg-[#020617] text-white rounded w-7 h-7 flex justify-center items-center font-mono text-xs border border-slate-700 shadow-inner">${index+1}</span> ${q.name}</span>
+                    <span class="text-xs font-bold font-mono tracking-widest uppercase">${icon}</span>
+                </div>
+            `;
+        });
+        
+        html += `</div>`;
+        if (quizData.answered < quizData.total) {
+            html += `<p class="mt-8 text-sm text-slate-500 animate-pulse uppercase tracking-widest font-mono">Faltan ${quizData.total - quizData.answered} respuestas requeridas...</p>`;
+        }
+        
+        board.innerHTML = html;
+        
+        // Animacion suave
+        if (window.gsap) gsap.fromTo(board.children, { y: 15, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.1 });
+    }
+
+    // --- FONDO ANIMADO: MATRIX CODE RAIN ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height, columns;
+    const fontSize = 16;
+    let drops = [];
+
+    function initCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        columns = Math.floor(width / fontSize);
+        drops = [];
+        for (let x = 0; x < columns; x++) drops[x] = Math.random() * -100; // Start random y
+    }
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+
+    const chars = '01{}[]();<>=/*+-'.split('');
+
+    function drawRain() {
+        // Trail effect
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.1)'; 
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.font = fontSize + 'px "JetBrains Mono", monospace';
+
+        for (let i = 0; i < drops.length; i++) {
+            const text = chars[Math.floor(Math.random() * chars.length)];
+            
+            // Neon colors
+            if (Math.random() > 0.98) ctx.fillStyle = '#06b6d4'; // Cyan highlights
+            else ctx.fillStyle = '#059669'; // Emerald matrix
+
+            ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+            if (drops[i] * fontSize > height && Math.random() > 0.975) {
+                drops[i] = 0;
+            }
+            drops[i]++;
+        }
+    }
+    
+    setInterval(drawRain, 50);
+
+
+    // --- SORTABLE LOGIC (Game 1, 2, 3) ---
+    new Sortable(document.getElementById('sortable-list-1'), { animation: 150, easing: "cubic-bezier(1, 0, 0, 1)" });
+    new Sortable(document.getElementById('sortable-list-2'), { animation: 150, easing: "cubic-bezier(1, 0, 0, 1)" });
+    new Sortable(document.getElementById('sortable-list-3'), { animation: 150, easing: "cubic-bezier(1, 0, 0, 1)" });
+
+    function switchAlgo(lvl) {
+        document.querySelectorAll('.algo-level').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`algo-${lvl}`).classList.remove('hidden');
+        
+        // Reset Buttons
+        for(let i=1; i<=3; i++) {
+            const btn = document.getElementById(`btn-algo-${i}`);
+            if (i === lvl) {
+                btn.className = "px-5 py-2 rounded-lg font-bold text-sm bg-fuchsia-600 text-white shadow-lg transition-colors";
+            } else {
+                btn.className = "px-5 py-2 rounded-lg font-bold text-sm bg-slate-800 text-slate-400 hover:text-white transition-colors";
+            }
+        }
+        document.getElementById('sort-feedback').classList.add('hidden');
+    }
+
+    function checkAlgorithm(lvl) {
+        const order = Array.from(document.getElementById(`sortable-list-${lvl}`).children).map(el => el.dataset.id);
+        const box = document.getElementById('sort-feedback');
+        box.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+        
+        let ref = [];
+        let successMsg = "";
+        let errorMsg = "❌ Fallo Lógico. Revisa la secuencia de eventos temporales obligatoria.";
+
+        if (lvl === 1) {
+            ref = ["1", "2", "3", "4"];
+            successMsg = "✅ Lógica Perfecta N1. Hervir -> Verter -> Endulzar -> Finalizar.";
+        } else if (lvl === 2) {
+            ref = ["1", "2", "3", "4", "5"];
+            successMsg = "✅ Nivel 2 Completado. El cajero funcionó sin excepciones temporales.";
+            errorMsg = "❌ Fallo Lógico. No puedes retirar dinero o sacar la tarjeta antes sin pasar por autenticación y montos.";
+        } else if (lvl === 3) {
+            ref = ["1", "2", "3", "4", "5"];
+            successMsg = "💻 ¡Top Tier Logic! El Login ha sido autenticado por el Backend correctamente.";
+            errorMsg = "💀 Error Crítico. Estás validando un IF antes de preguntar a la base de datos o encriptando antes de recibir datos.";
+        }
+        
+        if (order.join(',') === ref.join(',')) {
+            box.classList.add('bg-emerald-500/20', 'text-emerald-400');
+            box.innerHTML = successMsg;
+            gsap.from(box, { y: 10, opacity: 0, duration: 0.5, ease: "back.out(2)" });
+        } else {
+            box.classList.add('bg-rose-500/20', 'text-rose-400');
+            box.innerHTML = errorMsg;
+            gsap.from(box, { x: 10, duration: 0.2, yoyo: true, repeat: 3 });
+        }
+    }
+
+    // --- CONSOLA PSEUDO -> PYTHON ---
+    const humConsole = document.getElementById('human-console');
+    const pyConsole = document.getElementById('python-console');
+    const input = document.getElementById('cmd-input');
+
+    // Memoria virtual simulada para el entorno visual
+    const virtualMemory = {};
+
+    function createPyCode(text, type = "normal") {
+        const div = document.createElement('div');
+        if (type === "error") {
+            div.className = "text-red-400 bg-red-900/20 p-3 rounded border border-red-700/50 shadow-inner mt-2";
+            div.innerHTML = "<span class='text-red-500 text-xs font-bold uppercase block mb-1'>Error de Compilación:</span>" + text;
+        } else if (type === "help") {
+            div.className = "text-secondary bg-secondary/10 p-3 rounded border border-secondary/30 shadow-inner mt-2";
+            div.innerHTML = "<span class='text-secondary text-xs font-bold uppercase block mb-1'>Sistema de Ayuda:</span>" + text;
+        } else {
+            div.className = "text-emerald-400 bg-black/40 p-3 rounded border border-slate-700/50 shadow-inner mt-2";
+            div.innerHTML = "<span class='text-slate-500 text-xs uppercase block mb-1'>Traductor Sintáctico (Python):</span>" + text;
+        }
+        
+        // Animacion GSAP para inmersión
+        gsap.from(div, { height: 0, opacity: 0, overflow: 'hidden', duration: 0.4 });
+        return div;
+    }
+
+    function handleCommand(e) {
+        if (e.key === 'Enter') {
+            let val = input.value.trim();
+            if (!val) return;
+            
+            humConsole.innerHTML += `<div class="text-white mt-2"><span class="text-emerald-500 font-bold">></span> ${val}</div>`;
+            input.value = '';
+            
+            const lowVal = val.toLowerCase();
+            let pyStr = "";
+            let msgType = "normal";
+
+            // 1. Comando: LEER (Input)
+            if(lowVal.startsWith('leer')) {
+                const parts = lowVal.split(' ');
+                const varName = parts[1] || 'variable';
+                virtualMemory[varName] = null;
+                pyStr = `<span class="text-accent-500">${varName}</span> = <span class="text-blue-400">input</span>(<span class="text-yellow-400">"Ingrese calor por teclado: "</span>)`;
+            
+            // 2. Comando: IMPRIMIR (Print)
+            } else if (lowVal.startsWith('imprimir')) {
+                const msg = val.substring(8).trim() || 'Hola Mundo';
+                // Chequear si es una variable asumiendo que no tiene espacios o comillas
+                if (!msg.includes(" ") && !msg.includes("'") && !msg.includes('"') && (msg in virtualMemory || msg === 'resultado' || msg === 'variable')) {
+                    pyStr = `<span class="text-blue-400">print</span>(<span class="text-accent-500">${msg}</span>)`;
+                } else {
+                    pyStr = `<span class="text-blue-400">print</span>(<span class="text-yellow-400">"${msg}"</span>)`;
+                }
+            
+            // 3. Comando: SUMAR (Aritmética)
+            } else if (lowVal.startsWith('sumar')) {
+                const parts = lowVal.split(' ');
+                pyStr = `<span class="text-accent-500">resultado</span> = <span class="text-orange-400">${parts[1] || 0}</span> + <span class="text-orange-400">${parts[2] || 0}</span><br><span class="text-blue-400">print</span>(<span class="text-accent-500">resultado</span>)`;
+            
+            // 4. Comando: ASIGNAR (Variables)
+            } else if (lowVal.startsWith('asignar')) {
+                // Sintaxis esperada: asignar [valor] a [variable]
+                const regex = /asignar\s+(.+)\s+a\s+(.+)/i;
+                const matches = val.match(regex);
+                if (matches && matches.length === 3) {
+                    const valor = matches[1].trim();
+                    const varName = matches[2].trim();
+                    virtualMemory[varName] = valor;
+                    
+                    // Si el valor es número
+                    if (!isNaN(valor)) {
+                       pyStr = `<span class="text-accent-500">${varName}</span> = <span class="text-orange-400">${valor}</span>`;
+                    } else {
+                       pyStr = `<span class="text-accent-500">${varName}</span> = <span class="text-yellow-400">"${valor}"</span>`;
+                    }
+                } else {
+                    msgType = "error";
+                    pyStr = `Error Sintáctico: Usa la estructura 'asignar [valor] a [variable]'.`;
+                }
+                
+            // 5. Comando: REPETIR (Bucles / FOR)
+            } else if (lowVal.startsWith('repetir')) {
+                // Sintaxis esperada: repetir [n] veces [comando]
+                const regex = /repetir\s+(\d+)\s+veces\s+(.+)/i;
+                const matches = val.match(regex);
+                if (matches && matches.length === 3) {
+                    const num = matches[1];
+                    const action = matches[2];
+                    pyStr = `<span class="text-blue-400">for</span> i <span class="text-blue-400">in range</span>(<span class="text-orange-400">${num}</span>):<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-slate-500"># Acción interior</span><br>&nbsp;&nbsp;&nbsp;&nbsp;ejecutar_accion(<span class="text-yellow-400">"${action}"</span>)`;
+                } else {
+                    msgType = "error";
+                    pyStr = `Error Sintáctico: Usa la estructura 'repetir [numero] veces [accion]'.`;
+                }
+
+            // 6. Comando: SI ENTONCES (Condicionales / IF)
+            } else if (lowVal.startsWith('si ')) {
+                // Sintaxis esperada: si [condicion] entonces [accion]
+                const regex = /si\s+(.+)\s+entonces\s+(.+)/i;
+                const matches = val.match(regex);
+                if (matches && matches.length === 3) {
+                    const condicion = matches[1];
+                    const accion = matches[2];
+                    pyStr = `<span class="text-blue-400">if</span> <span class="text-emerald-300">${condicion}</span>:<br>&nbsp;&nbsp;&nbsp;&nbsp;ejecutar_accion(<span class="text-yellow-400">"${accion}"</span>)`;
+                } else {
+                    msgType = "error";
+                    pyStr = `Error Sintáctico: Usa la estructura 'si [condicion] entonces [accion]'.`;
+                }
+
+            // 7. Comando: AYUDA (Help)
+            } else if (lowVal === 'ayuda' || lowVal === 'help') {
+                msgType = "help";
+                pyStr = `Comandos soportados en tu entorno simulado:<br>
+                - <strong class="text-white">leer [variable]</strong> (Simula Input)<br>
+                - <strong class="text-white">imprimir [texto]</strong> (Simula Print)<br>
+                - <strong class="text-white">sumar [num1] [num2]</strong> (Aritmética)<br>
+                - <strong class="text-white">asignar [val] a [var]</strong> (Declaración)<br>
+                - <strong class="text-white">repetir [N] veces [acción]</strong> (Bucle For)<br>
+                - <strong class="text-white">si [condición] entonces [acción]</strong> (Bifurcación If)<br>`;
+                
+            // Múltiples Errores y Validaciones
+            } else {
+                msgType = "error";
+                pyStr = `Comando "<strong class="text-white">${val}</strong>" no reconocido. <br>Escribe <strong class="text-white bg-slate-800 p-1 rounded">ayuda</strong> para ver los comandos estructurales válidos.`;
+            }
+
+            pyConsole.appendChild(createPyCode(pyStr, msgType));
+            pyConsole.scrollTop = pyConsole.scrollHeight;
+            humConsole.scrollTop = humConsole.scrollHeight;
+        }
+    }
+
+
+    // --- CLASIFICADOR DE TIPOS DE DATOS (Sortable Shared) ---
+    const pool = document.getElementById('data-pool');
+    const typeBins = document.querySelectorAll('.data-bin');
+    
+    // Create sortables for all containers
+    const sortables = [];
+    if(pool) sortables.push(new Sortable(pool, { group: 'shared', animation: 150 }));
+    
+    typeBins.forEach(bin => {
+        sortables.push(new Sortable(bin, { 
+            group: 'shared', 
+            animation: 150,
+            onAdd: function (evt) {
+                const item = evt.item;
+                const expectedType = bin.dataset.type;
+                const actualType = item.dataset.type;
+                const feedback = document.getElementById('type-feedback');
+                feedback.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+                
+                if (expectedType === actualType) {
+                    item.classList.replace('bg-slate-700', 'bg-emerald-600');
+                    item.classList.replace('border-slate-500', 'border-emerald-300');
+                    feedback.classList.add('bg-emerald-500/20', 'text-emerald-400');
+                    feedback.innerHTML = `✅ ¡Correcto! El dato ${item.innerText} es de tipo <strong>${expectedType.toUpperCase()}</strong>.`;
+                    gsap.from(feedback, { scale: 0.9, duration: 0.3 });
+                    
+                    // Check if game is complete
+                    if (pool.children.length === 0) {
+                        setTimeout(() => {
+                           feedback.innerHTML = "🏆 ¡Felicidades! Has clasificado perfectamente toda la memoria tipada.";
+                           gsap.from(feedback, { scale: 0.8, duration: 0.5, ease: "back.out(1.5)" });
+                        }, 500);
+                    }
+                } else {
+                    // Send back
+                    item.classList.add('bg-rose-600', 'border-rose-400', 'text-white');
+                    setTimeout(() => {
+                        item.classList.remove('bg-rose-600', 'border-rose-400', 'text-white');
+                        pool.appendChild(item); // throw it back
+                    }, 1000);
+                    
+                    feedback.classList.add('bg-rose-500/20', 'text-rose-400');
+                    feedback.innerHTML = `❌ Error de tipado Compilador: ${item.innerText} NO es un dato ${expectedType.toUpperCase()}. Devuelto a la piscina.`;
+                    gsap.from(feedback, { x: 10, duration: 0.1, yoyo: true, repeat: 3 });
+                }
+            }
+        }));
+    });
+
+    // --- CONSTRUCTOR DFD ANIMADO (DRAG & DROP) ---
+    // Initialize exactly 1-item dropzones
+    const dfdSharedOpts = {
+        group: { name: 'dfd', put: true, pull: true },
+        animation: 150
+    };
+
+    const binDfd = document.getElementById('dfd-bin');
+    if(binDfd) new Sortable(binDfd, dfdSharedOpts);
+
+    document.querySelectorAll('.dfd-dropzone').forEach(dz => {
+        new Sortable(dz, {
+            group: {
+                name: 'dfd',
+                put: function (to) { return to.el.children.length === 0; }
+            },
+            animation: 100,
+            onAdd: function (evt) { evt.to.classList.add('border-accent-400', 'bg-accent-500/10'); },
+            onRemove: function (evt) { evt.from.classList.remove('border-accent-400', 'bg-accent-500/10'); }
+        });
+    });
+
+    // Level 2 Init
+    const binDfd2 = document.getElementById('dfd-bin-2');
+    if(binDfd2) new Sortable(binDfd2, { group: {name: 'dfd2', put: true, pull: true}, animation: 150 });
+    document.querySelectorAll('.dfd-dropzone-2').forEach(dz => {
+        new Sortable(dz, {
+            group: { name: 'dfd2', put: function (to) { return to.el.children.length === 0; } },
+            animation: 100,
+            onAdd: function (evt) { evt.to.classList.add('border-indigo-400', 'bg-indigo-500/20'); },
+            onRemove: function (evt) { evt.from.classList.remove('border-indigo-400', 'bg-indigo-500/20'); }
+        });
+    });
+
+    function checkDfdLogic() {
+        const v = [1,2,3,4].map(n => document.getElementById(`dz-${n}`).firstElementChild?.dataset.val);
+        const fb = document.getElementById('dfd-feedback');
+        fb.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+
+        if (v.includes(undefined)) {
+            fb.classList.add('bg-rose-500/20', 'text-rose-400'); fb.innerText = "⚠️ DFD Incompleto.";
+            return gsap.from(fb, { x: 5, yoyo: true, repeat: 3, duration: 0.1 });
+        }
+
+        if (v[0] === "inicio" && v[1] === "accion1" && v[2] === "accion2" && v[3] === "fin") {
+            fb.classList.add('bg-emerald-500/20', 'text-emerald-400'); fb.innerText = "✅ Flujo Nivel 1 Correcto.";
+            
+            Swal.fire({
+                title: '¡Secuencia Dominada!',
+                text: 'Has comprendido las estructuras secuenciales base. Ahora se han desbloqueado las estructuras con bifurcación IF/ELSE.',
+                icon: 'success',
+                confirmButtonText: 'Iniciar Nivel Avanzado',
+                background: '#0f172a',
+                color: '#fff',
+                confirmButtonColor: '#10b981'
+            }).then(() => {
+                // Unlock Level 2 Logic
+                const l1 = document.getElementById('dfd-lvl-1');
+                const l2 = document.getElementById('dfd-lvl-2');
+                gsap.to(l1, { opacity: 0, height: 0, overflow: 'hidden', duration: 0.5, onComplete: () => {
+                    l1.classList.add('hidden');
+                    l2.classList.remove('hidden');
+                    gsap.from(l2, { opacity: 0, y: 30, duration: 0.8 });
+                }});
+            });
+        } else {
+            fb.classList.add('bg-rose-500/20', 'text-rose-400'); fb.innerText = "❌ Falla: Jerarquía de eventos errónea.";
+            gsap.from(fb, { x: 5, yoyo: true, repeat: 3, duration: 0.1 });
+        }
+    }
+
+    function checkDfdLogicLvl2() {
+        const v = [1,2,3,4,5,6].map(n => document.getElementById(`dz2-${n}`).firstElementChild?.dataset.val);
+        const fb = document.getElementById('dfd-feedback-2');
+        fb.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+
+        if (v.includes(undefined)) {
+            fb.classList.add('bg-rose-500/20', 'text-rose-400'); fb.innerText = "⚠️ Completar el árbol.";
+            return;
+        }
+
+        if (v[0] === "inicio" && v[1] === "leer" && v[2] === "decision" && v[3] === "yes" && v[4] === "no" && v[5] === "fin") {
+            Swal.fire({
+                title: '¡Máster en Topología Lógica!',
+                text: 'Diagrama IF-ELSE compilado. Has logrado engranar Entrada, Decisión y Caminos Condicionales perfectamente.',
+                icon: 'success',
+                confirmButtonText: 'Finalizar Prácticas',
+                background: '#0f172a',
+                color: '#fff'
+            });
+        } else {
+            fb.classList.add('bg-rose-500/20', 'text-rose-400'); fb.innerText = "❌ Árbol de Grafo ilógico. Revisa los caminos Sí y No cuidadosamente.";
+            gsap.from(fb, { x: 5, yoyo: true, repeat: 3, duration: 0.1 });
+        }
+    }
+
+    // --- DEBUGGER (PRUEBA DE ESCRITORIO) ---
+    const debugFlow = [
+        { line: 0, i: '-', suma: 0, console: '[Vacío]', desc: "Se asigna memoria en la primera ejecución: 'suma' vale 0 inicial." },
+        { line: 1, i: 1, suma: 0, console: '[Vacío]', desc: "Comienza Bucle for: 'i' arranca su primera iteración con el valor numérico 1." },
+        { line: 2, i: 1, suma: 1, console: '[Vacío]', desc: "Operación Interna: suma antigua(0) + i(1) = ¡Nuevo valor de suma es 1!" },
+        { line: 1, i: 2, suma: 1, console: '[Vacío]', desc: "Bucle for, Segunda Iteración: 'i' incrementa y toma automáticamente el valor 2." },
+        { line: 2, i: 2, suma: 3, console: '[Vacío]', desc: "Operación Interna: suma vieja(1) + i(2) = ¡Nuevo valor de suma es 3!" },
+        { line: 1, i: 3, suma: 3, console: '[Vacío]', desc: "Bucle for, Tercera y Última Iteración: 'i' evalúa el valor 3." },
+        { line: 2, i: 3, suma: 6, console: '[Vacío]', desc: "Operación Interna: suma final(3) + i(3) = ¡El total de la iteracion será 6!" },
+        { line: 3, i: 3, suma: 6, console: '> Total: 6', desc: "Bucle Terminado. Fin del programa, se detecta el print() mostrando resultados a consola." }
+    ];
+    let debugIdx = -1;
+
+    function stepOver() {
+        debugIdx++;
+        const expBox = document.getElementById('debug-explanation');
+        expBox.classList.remove('hidden');
+
+        if(debugIdx >= debugFlow.length) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Iteración Finalizada',
+                text: 'La prueba de escritorio iteró sobre todas las variables lógicas exitosamente.',
+                background: '#0f172a',
+                color: '#e2e8f0',
+                confirmButtonText: 'Reiniciar Ejecución'
+            }).then(() => {
+                debugIdx = -1;
+                document.querySelectorAll('[id^="line-"]').forEach(el => { 
+                    el.classList.remove('opacity-100', 'bg-yellow-500/20', 'border-yellow-400'); 
+                    el.classList.add('opacity-50', 'border-transparent'); 
+                });
+                document.getElementById('mem-i').innerText = "-";
+                document.getElementById('mem-suma').innerText = "-";
+                document.getElementById('mem-console').innerText = "[Vacío]";
+                expBox.innerText = "Haz clic en el botón para iniciar la depuración del código.";
+                document.getElementById('btn-debugger').innerHTML = "Ejecutar Paso ⏱️";
+            });
+            return;
+        }
+
+        const step = debugFlow[debugIdx];
+        
+        // Highlight logic
+        document.querySelectorAll('[id^="line-"]').forEach(el => { 
+            el.classList.add('opacity-50', 'border-transparent'); 
+            el.classList.remove('opacity-100', 'bg-yellow-500/20', 'border-yellow-400'); 
+        });
+        const curLine = document.getElementById(`line-${step.line}`);
+        curLine.classList.remove('opacity-50', 'border-transparent');
+        curLine.classList.add('opacity-100', 'bg-yellow-500/20', 'border-yellow-400');
+
+        const pI = document.getElementById('mem-i');
+        const pSuma = document.getElementById('mem-suma');
+        const pCons = document.getElementById('mem-console');
+        
+        if (pI.innerText !== step.i.toString()) { gsap.from(pI, {scale: 1.5, color: '#fcd34d', duration: 0.5}); }
+        if (pSuma.innerText !== step.suma.toString()) { gsap.from(pSuma, {scale: 1.8, color: '#fcd34d', duration: 0.5}); }
+
+        pI.innerText = step.i;
+        pSuma.innerText = step.suma;
+        pCons.innerText = step.console;
+        
+        expBox.innerHTML = `<strong>Acción Línea ${step.line}:</strong> ${step.desc}`;
+        gsap.from(expBox, { y: 5, opacity: 0, duration: 0.3 });
+        
+        document.getElementById('btn-debugger').innerHTML = (debugIdx === debugFlow.length -1) ? "Terminar Programa" : "Ejecutar Paso ⏱️";
+    }
+
+    // --- LABORATORIO LÓGICA BOOLEANA ---
+    let currentGate = 'AND';
+    function setGate(gate) {
+        currentGate = gate;
+        const btnAnd = document.getElementById('btn-gate-and');
+        const btnOr = document.getElementById('btn-gate-or');
+        const gLabel = document.getElementById('gate-label');
+        
+        if(gate === 'AND') {
+            btnAnd.className = "px-6 py-2 rounded-full font-bold text-sm bg-cyan-600 text-white shadow-[0_0_10px_rgba(6,182,212,0.4)] transition-all";
+            btnOr.className  = "px-6 py-2 rounded-full font-bold text-sm text-slate-400 hover:text-white transition-all";
+        } else {
+            btnOr.className  = "px-6 py-2 rounded-full font-bold text-sm bg-cyan-600 text-white shadow-[0_0_10px_rgba(6,182,212,0.4)] transition-all";
+            btnAnd.className = "px-6 py-2 rounded-full font-bold text-sm text-slate-400 hover:text-white transition-all";
+        }
+        
+        gLabel.innerText = gate;
+        gsap.from(gLabel, { scale: 0.5, opacity: 0, duration: 0.3, ease: 'back.out(2)' });
+        
+        runCircuit();
+    }
+
+    function runCircuit() {
+        const aVal = document.getElementById('sw-a').checked;
+        const bVal = document.getElementById('sw-b').checked;
+        
+        // Update input labels
+        document.getElementById('label-sw-a').innerText = aVal ? "True" : "False";
+        document.getElementById('label-sw-a').className = aVal ? "block text-cyan-400 text-xs mt-1 font-mono uppercase tracking-widest font-bold" : "block text-slate-500 text-xs mt-1 font-mono uppercase tracking-widest";
+        
+        document.getElementById('label-sw-b').innerText = bVal ? "True" : "False";
+        document.getElementById('label-sw-b').className = bVal ? "block text-cyan-400 text-xs mt-1 font-mono uppercase tracking-widest font-bold" : "block text-slate-500 text-xs mt-1 font-mono uppercase tracking-widest";
+
+        // Cables in
+        document.getElementById('cable-a').className = aVal ? "absolute top-2 left-0 w-full h-[3px] bg-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.8)] transition-colors duration-300" : "absolute top-2 left-0 w-full h-[3px] bg-slate-700 transition-colors duration-300";
+        document.getElementById('cable-b').className = bVal ? "absolute bottom-2 left-0 w-full h-[3px] bg-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.8)] transition-colors duration-300" : "absolute bottom-2 left-0 w-full h-[3px] bg-slate-700 transition-colors duration-300";
+
+        // Logic check
+        let result = false;
+        if(currentGate === 'AND') result = aVal && bVal;
+        if(currentGate === 'OR') result = aVal || bVal;
+
+        // Visuals Box
+        const gBox = document.getElementById('gate-box');
+        const gLabel = document.getElementById('gate-label');
+        if(aVal || bVal) {
+            gBox.classList.replace('border-slate-600', 'border-cyan-500');
+            gLabel.classList.replace('text-slate-400', 'text-cyan-400');
+        } else {
+            gBox.classList.replace('border-cyan-500', 'border-slate-600');
+            gBox.classList.replace('border-emerald-500', 'border-slate-600');
+            gLabel.classList.replace('text-cyan-400', 'text-slate-400');
+            gLabel.classList.replace('text-emerald-400', 'text-slate-400');
+        }
+
+        // Cable out
+        document.getElementById('cable-out').className = result ? "absolute inset-0 bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.8)] transition-colors duration-300" : "absolute inset-0 bg-slate-700 transition-colors duration-300";
+
+        // Bulb / End state
+        const lOut = document.getElementById('label-sw-out');
+        const bRing = document.getElementById('bulb-ring');
+        const bCore = document.getElementById('bulb-core');
+        const bGlow = document.getElementById('bulb-glow');
+
+        lOut.innerText = result ? "True" : "False";
+        
+        if (result) {
+            gBox.classList.replace('border-cyan-500', 'border-emerald-500');
+            gLabel.classList.replace('text-cyan-400', 'text-emerald-400');
+            
+            lOut.className = "block text-emerald-400 text-xs font-mono uppercase tracking-widest mt-1 font-bold";
+            bRing.classList.replace('border-slate-700', 'border-emerald-500');
+            bCore.classList.replace('bg-slate-600', 'bg-white');
+            bGlow.classList.remove('opacity-0');
+            bGlow.classList.add('opacity-100');
+            
+            // Pop anim for success
+            gsap.from(bCore, { scale: 1.5, duration: 0.5, ease: 'elastic.out(1, 0.3)' });
+        } else {
+            lOut.className = "block text-slate-500 text-xs font-mono uppercase tracking-widest mt-1";
+            bRing.classList.replace('border-emerald-500', 'border-slate-700');
+            bCore.classList.replace('bg-white', 'bg-slate-600');
+            bGlow.classList.add('opacity-0');
+            bGlow.classList.remove('opacity-100');
+        }
+    }
+
+    // --- JUEGO DE ARREGLOS BASE-0 ---
+    function executeArrCheck() {
+        const inputStr = document.getElementById('arr-input').value.trim();
+        const fbBox = document.getElementById('arr-feedback');
+        
+        // Reset slots visual
+        for(let i=0; i<=3; i++) {
+            document.getElementById(`arr-slot-${i}`).classList.replace('border-rose-500', 'border-slate-700');
+            document.getElementById(`arr-slot-${i}`).classList.replace('border-emerald-500', 'border-slate-700');
+            document.getElementById(`arr-slot-${i}`).classList.replace('bg-rose-900/40', 'bg-slate-800');
+            document.getElementById(`arr-slot-${i}`).classList.replace('bg-emerald-900/40', 'bg-slate-800');
+        }
+        
+        fbBox.classList.remove('hidden', 'text-rose-400', 'bg-rose-500/20', 'text-emerald-400', 'bg-emerald-500/20');
+        
+        const match = inputStr.match(/^\[(.*)\]$/);
+        if(!match) {
+            fbBox.classList.add('text-rose-400', 'bg-rose-500/20');
+            fbBox.innerHTML = "❌ Sintaxis Inválida. Debes rodear el índice numérico con corchetes. Ej: [1]";
+            gsap.from(fbBox, {x: 10, duration: 0.1, yoyo: true, repeat: 3});
+            return;
+        }
+        
+        const idxStr = match[1].trim();
+        if(idxStr === "" || isNaN(idxStr)) {
+            fbBox.classList.add('text-rose-400', 'bg-rose-500/20');
+            fbBox.innerHTML = "❌ Índices inválidos. Debe ser un número entero.";
+            gsap.from(fbBox, {x: 10, duration: 0.1, yoyo: true, repeat: 3});
+            return;
+        }
+        
+        const idx = parseInt(idxStr);
+        
+        if(idx < 0 || idx > 3) {
+            fbBox.classList.add('text-rose-400', 'bg-rose-500/20');
+            fbBox.innerHTML = `❌ Error: <code>IndexError</code>. Has intentado acceder a un sector fuera del límite del arreglo.`;
+            gsap.from(fbBox, {x: 10, duration: 0.1, yoyo: true, repeat: 3});
+            return;
+        }
+        
+        const slot = document.getElementById(`arr-slot-${idx}`);
+        gsap.from(slot, { scale: 1.1, duration: 0.3 });
+        
+        if (idx === 2) {
+            slot.classList.replace('border-slate-700', 'border-emerald-500');
+            slot.classList.replace('bg-slate-800', 'bg-emerald-900/40');
+            fbBox.classList.add('text-emerald-400', 'bg-emerald-500/20');
+            fbBox.innerHTML = "✅ ¡Extracción Exitosa! Entendiste el secreto universal Base-0. El 3er elemento siempre vive en el Índice 2.";
+            gsap.from(fbBox, { y: 10, opacity: 0, duration: 0.5, ease: "back.out(2)" });
+        } else if (idx === 3) {
+            slot.classList.replace('border-slate-700', 'border-rose-500');
+            slot.classList.replace('bg-slate-800', 'bg-rose-900/40');
+            fbBox.classList.add('text-rose-400', 'bg-rose-500/20');
+            fbBox.innerHTML = "💀 ¡Fallo Fatal! Extraíste Malware. Cuidado con contar de forma humana. Recuerda que la cuenta parte de ZERO.";
+            gsap.from(fbBox, {x: 10, duration: 0.1, yoyo: true, repeat: 3});
+        } else {
+            slot.classList.replace('border-slate-700', 'border-rose-500');
+            slot.classList.replace('bg-slate-800', 'bg-rose-900/40');
+            fbBox.classList.add('text-rose-400', 'bg-rose-500/20');
+            fbBox.innerHTML = "❌ Extracción Errónea. Extraíste basura de memoria. Necesitabas el elemento Password.";
+            gsap.from(fbBox, {x: 10, duration: 0.1, yoyo: true, repeat: 3});
+        }
+    }
+
+    // --- REACTOR EXCEPCIONES (TRY CATCH) ---
+    function toggleShield() {
+        const estado = document.getElementById('shield-status');
+        const estOn = document.getElementById('shield-switch').checked;
+        estado.innerText = estOn ? "Escudo TRY-CATCH Activado" : "Escudo Desactivado";
+        estado.className = estOn ? "text-xs font-bold font-mono tracking-widest uppercase mt-4 text-emerald-400" : "text-xs font-bold font-mono tracking-widest uppercase mt-4 text-slate-500";
+        document.getElementById('reactor-panel').classList.replace('border-emerald-500', 'border-slate-700');
+        document.getElementById('reactor-out').innerText = "20"; 
+        document.getElementById('reactor-input').value = 5;
+    }
+
+    function executeReactor() {
+        const v = parseFloat(document.getElementById('reactor-input').value);
+        const shield = document.getElementById('shield-switch').checked;
+        const panel = document.getElementById('reactor-panel');
+        const log = document.getElementById('reactor-log');
+        const res = document.getElementById('reactor-result');
+        
+        // Reset Styles
+        panel.classList.remove('border-red-600', 'bg-red-900/20', 'border-emerald-500', 'bg-emerald-900/20');
+        panel.classList.add('border-slate-700', 'bg-[#0f172a]');
+        
+        if (v === 0) {
+            res.innerText = "∞ / ERR";
+            if (!shield) {
+                // FATAL EXCEPTION
+                log.innerHTML = `<span class="text-red-500 font-bold">[FATAL ERROR] ZeroDivisionException capturada fuera de contexto. El hilo principal del software ha colapsado.</span>`;
+                panel.classList.replace('border-slate-700', 'border-red-600');
+                panel.classList.replace('bg-[#0f172a]', 'bg-red-900/20');
+                
+                // Screen shake and red flash body
+                gsap.to(document.body, { backgroundColor: '#450a0a', duration: 0.1, yoyo: true, repeat: 5, onComplete: () => { document.body.style.backgroundColor = '#020617'; } });
+                gsap.to(panel, { x: 20, duration: 0.05, yoyo: true, repeat: 10 });
+            } else {
+                // CONTROLLED CATCH
+                log.innerHTML = `<span class="text-emerald-400 font-bold">> Exception Capturada (Catch Block).</span> Ignorando error seguro. El sistema permanece en línea. Operación omitida.`;
+                panel.classList.replace('border-slate-700', 'border-emerald-500');
+                panel.classList.replace('bg-[#0f172a]', 'bg-emerald-900/10');
+            }
+        } else {
+            const math = parseFloat((100 / v).toFixed(2));
+            res.innerText = math;
+            log.innerHTML = `> Operación Flotante Segura procesada. Flujo Normal.`;
+        }
+    }
+
+    // --- MÁQUINA DE FUNCIONES ---
+    function ejecutarFuncion() {
+        const item1 = document.getElementById('func-arg-1').value; // emojis
+        const item2 = document.getElementById('func-arg-2').value;
+        const box = document.getElementById('func-machine');
+        const ret = document.getElementById('func-return');
+
+        gsap.to(box, {scale: 1.05, duration: 0.1, yoyo: true, repeat: 3});
+        
+        // Validar si metió basura
+        if (item1 === '👟' || item2 === '🔧') {
+            box.classList.replace('border-slate-600', 'border-red-500');
+            ret.className = "text-xl font-bold text-red-500 mt-2";
+            ret.innerText = "❌ Exception: Se esperaba Fruta, pero pasaste argumentos basura.";
+            gsap.from(ret, { y: -10, opacity: 0, duration: 0.3 });
+            setTimeout(() => { box.classList.replace('border-red-500', 'border-slate-600'); }, 1000);
+            return;
+        }
+
+        // Logic ok
+        box.classList.replace('border-slate-600', 'border-emerald-500');
+        ret.className = "text-3xl font-bold bg-emerald-500 text-white rounded p-1 shadow-lg border border-emerald-300";
+        ret.innerHTML = `🍹 Jugo de ${item1} y ${item2}`;
+        gsap.from(ret, {scale: 0, rotation: 10, duration: 0.6, ease: "back.out(1.5)"});
+        setTimeout(() => { box.classList.replace('border-emerald-500', 'border-slate-600'); }, 1000);
+    }
+
+    // --- FORJA POO ---
+    let instanceCount = 0;
+    function instanciarRobot() {
+        let name = document.getElementById('poo-nombre').value.trim();
+        const color = document.getElementById('poo-color').value; // bg-color class
+        const pool = document.getElementById('pool-objetos');
+        
+        if(!name) name = `T-${1000 + Math.floor(Math.random()*9000)}`;
+
+        document.getElementById('poo-empty').style.display = 'none';
+
+        const objId = `inst-${++instanceCount}`;
+        
+        // Literal instance structure
+        const template = `
+          <div id="${objId}" class="p-4 border border-slate-600 rounded bg-[#1e293b] flex flex-col items-center justify-between shadow-xl">
+             <div class="w-16 h-16 ${color} border-4 border-slate-800 rounded-full flex items-center justify-center relative overflow-hidden mb-2">
+                 <div class="w-full h-1/2 bg-black/20 absolute top-0"></div>
+                 <div class="w-8 h-2 bg-slate-900 rounded-full z-10 flex justify-between px-1"><div class="w-2 h-2 bg-red-400 rounded-full animate-pulse"></div></div>
+             </div>
+             <span class="font-bold text-sm text-white">${name}</span>
+             <span class="text-[10px] uppercase font-mono bg-emerald-500/20 text-emerald-400 px-2 rounded mt-1">Online</span>
+          </div>
+        `;
+        
+        // Append
+        pool.insertAdjacentHTML('beforeend', template);
+        const node = document.getElementById(objId);
+        gsap.from(node, { scale: 0, opacity: 0, duration: 0.5, ease: "back.out(1.5)" });
+        document.getElementById('poo-nombre').value = '';
+    }
+
+    // --- BUCLE INFINITO (WHILE) ---
+    new Sortable(document.getElementById('while-pool'), { group: 'while-logic', animation: 150 });
+    new Sortable(document.getElementById('while-dropzone'), { 
+        group: 'while-logic', 
+        animation: 150,
+        onAdd: function (evt) {
+            evt.to.classList.remove('text-slate-500');
+            evt.to.classList.add('text-transparent');
+            if (evt.to.children.length > 1) { // prevent multiple
+                const oldItem = evt.to.firstElementChild;
+                if(oldItem !== evt.item) {
+                     document.getElementById('while-pool').appendChild(oldItem);
+                }
+            }
+        },
+        onRemove: function (evt) {
+            if (evt.from.children.length === 0) {
+                evt.from.classList.remove('text-transparent');
+                evt.from.classList.add('text-slate-500');
+            }
+        }
+    });
+
+    let whileInterval = null;
+    function runWhileLoop() {
+        const drop = document.getElementById('while-dropzone');
+        const consola = document.getElementById('while-console');
+        const overlay = document.getElementById('while-error-overlay');
+        const items = drop.querySelectorAll('.sortable-item');
+        
+        clearInterval(whileInterval);
+        overlay.classList.add('hidden');
+        gsap.killTweensOf(document.body);
+        document.body.style.backgroundColor = '#020617';
+        
+        if(items.length === 0) {
+            consola.innerHTML = "<span class='text-yellow-400'>> ERROR: Sintaxis incompleta. Falta sentencia en el bloque While.</span>";
+            return;
+        }
+
+        const item = items[0];
+        const type = item.dataset.val;
+        let bateria = 100;
+        consola.innerHTML = "> Iniciando iteración de memoria...";
+        
+        // Bloquear UI
+        item.style.pointerEvents = 'none';
+
+        if(type === 'correct') {
+            // Operacion Segura Exitoso
+            let frames = 0;
+            whileInterval = setInterval(() => {
+                if(bateria <= 0) {
+                    clearInterval(whileInterval);
+                    consola.innerHTML += `<br><span class="text-blue-400">> Bucle cerrado ordenadamente. Batería: ${bateria}. Memoria liberada. ✅</span>`;
+                    item.style.pointerEvents = 'auto';
+                    Swal.fire({icon: 'success', title: '¡Bucle Controlado!', text: 'Entendiste perfectamente cómo manipular la variable de control (restando 25). Al llegar a 0, la condición dejó de cumplirse y el ciclo finalizó con éxito.', background: '#0f172a', color: '#fff'});
+                    return;
+                }
+                consola.innerHTML += `<br>Motor encendido... [Batería Evaluada: ${bateria}]`;
+                bateria -= 25;
+                consola.scrollTop = consola.scrollHeight;
+                frames++;
+            }, 500);
+
+        } else {
+            // Error Infinito
+            let ticks = 0;
+            let displayHTML = consola.innerHTML;
+            whileInterval = setInterval(() => {
+                ticks++;
+                if (type === 'inf-1') bateria += 10;
+                else bateria *= 2;
+                
+                // Texto de SPAM simulando Crashing
+                for(let i=0; i<3; i++) {
+                    displayHTML += `<br><span class="text-red-400">Motor encendido... [Batería: ${bateria}] -- MEMORY OVERFLOW</span>`;
+                }
+                
+                // Truncar para que el navegador real no se muera (irónico no?)
+                if (displayHTML.length > 2500) displayHTML = displayHTML.substring(displayHTML.length - 2500);
+                consola.innerHTML = displayHTML;
+                consola.scrollTop = consola.scrollHeight;
+
+                if(ticks === 6) {
+                    overlay.classList.remove('hidden');
+                    overlay.classList.add('animate-pulse');
+                    gsap.to(document.body, { backgroundColor: '#450a0a', duration: 0.1, yoyo: true, repeat: -1 });
+                }
+
+                if(ticks >= 15) {
+                    clearInterval(whileInterval);
+                    gsap.killTweensOf(document.body);
+                    document.body.style.backgroundColor = '#020617';
+                    item.style.pointerEvents = 'auto'; // Desbloqueamos UI
+                    Swal.fire({
+                        icon: 'error', 
+                        title: 'KERNEL PANIC (Bucle Infinito)', 
+                        text: 'Al incrementar la batería o multiplicarla, la condición (while batería > 0) JAMÁS dejará de cumplirse. Has provocado un volcado de memoria y crasheado el servidor virtual intencionalmente. Intenta de nuevo.', 
+                        background: '#0f172a', color: '#e2e8f0', confirmButtonColor: '#ef4444'
+                    }).then(() => {
+                        consola.innerHTML = "> Servidor Reiniciado tras el colapso trágico...";
+                        overlay.classList.add('hidden');
+                    });
+                }
+            }, 100);
+        }
+    }
+
+    // Scroll & GSAP Observer
+    const io = new IntersectionObserver(entries => { entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.1 });
+    document.querySelectorAll('.section-card').forEach(el => io.observe(el));
+
+  </script>
+</body>
+</html>
